@@ -22,13 +22,14 @@ export function Carta({ c, tam = 'grid', lado = 'front', style = '', cedo, ...r 
   return <div class="carta" style={style} {...r}>{falhou ? <div class="vaz S"><strong style="font-weight:500;font-size:16px;line-height:1.05">{nome(c)}</strong><span style="font-size:12px">{linha(c)}</span></div> : <img ref={suave} src={src} alt="" loading={cedo ? 'eager' : 'lazy'} decoding="async" draggable={false} onError={() => setRuim(src)} />}</div>;
 }
 export const ArteCarta = ({ c, w, h, style = '' }) => c && c.img ? <img class="x0" loading="lazy" decoding="async" src={endereco(c.img, c.ver, 'art_crop')} alt="" style={`width:${w}px;height:${h};object-fit:cover;background:var(--raise);${style}`} /> : <span class="x0" style={`width:${w}px;height:${h};background:var(--raise);${style}`} />;
-// ilustração do deck: a do comandante, ou a versão escolhida; com dois comandantes, meio a meio
+// capa do deck: a carta escolhida (art.capa) ou o comandante; com dois comandantes, meio a meio
 export function ArteDeck({ d, foco = '50% 25%' }) {
+  const cp = d.art?.capa; if (cp) return <div style="height:100%" title={'Ilustração: ' + cp.a}><img class="arte" style={`object-position:${foco}`} src={endereco(cp.i, cp.v, 'art_crop')} alt={'Ilustração de ' + (carta(cp.c) ? nome(carta(cp.c)) : 'capa')} /></div>;
   const L = d.cmd.map(carta).filter((c) => c && c.img); if (!L.length) return <div class="arte" />;
   const de = (c) => (d.art && d.art[c.id]) || { i: c.img, v: c.ver, a: c.artista };
   return <div class="f" style="height:100%;gap:1px" title={'Ilustração: ' + L.map((c) => de(c).a).join(', ')}>{L.map((c) => <img key={c.id} class="arte" style={`flex:1;min-width:0;object-position:${foco}`} src={endereco(de(c).i, de(c).v, 'art_crop')} alt={'Ilustração de ' + nome(c)} />)}</div>;
 }
-export const artistas = (d) => d.cmd.map(carta).filter(Boolean).map((c) => ((d.art && d.art[c.id]) || { a: c.artista }).a).filter(Boolean).join(', ');
+export const artistas = (d) => d.art?.capa ? d.art.capa.a : d.cmd.map(carta).filter(Boolean).map((c) => ((d.art && d.art[c.id]) || { a: c.artista }).a).filter(Boolean).join(', ');
 export const Tarja = ({ c }) => <span aria-hidden="true" style={`position:absolute;left:0;top:0;width:32px;height:3px;background:${tarja(c)}`} />;
 
 export function Passo({ v, set, h = 40, l = h, que = 'no inventário', min = null }) {

@@ -71,6 +71,8 @@ export const impressao = (c) => { const p = lingua(c) === 'pt' && c.pt.img && c.
 // a mesma carta com a imagem e os dados de outra impressão
 export const comVersao = (c, x) => { const o = { img: x.i, ver: x.v, set: x.s, num: x.u, rar: x.r < 0 ? 4 : x.r, artista: x.a }; return { ...c, ...o, usd: x.p || 0, eur: 0, setNome: x.n, pt: c.pt && { ...c.pt, ...o } }; };
 export const noScryfall = (c) => { const p = impressao(c); return `https://scryfall.com/card/${p.set}/${encodeURIComponent(p.num)}${p.lang}`; };
+// página da carta na Liga Magic. As de duas faces vão pela busca, com o nome da frente
+export const naLiga = (c) => { const n = c.nome.split(' // '); return `https://www.ligamagic.com.br/?view=cards/${n.length > 1 ? 'search' : 'card'}&card=${encodeURIComponent(n[0])}`; };
 export const noEdhrec = (c) => 'https://edhrec.com/route/?cc=' + encodeURIComponent(c.nome.split(' // ')[0]);
 
 // ---- regras de construção

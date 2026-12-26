@@ -8,6 +8,7 @@ import { linhaDo } from './lib/diagnostico.js';
 import { tema, DENSIDADE, COLUNAS, TEXTO, LADO, tela } from './lib/tema.js';
 import { lerDados, gravarDados, lerPref, gravarPref, conexao, conectar, sincronizar, testar, vazio, achatar, montar, lerHistorico, gravarHistorico, mudanca, anotar, aplicarMudanca, guardada, listasDe } from './lib/dados.js';
 import { copiarCarta, copiarTexto, textoDaCarta, salvarArquivo } from './lib/copiar.js';
+import { gestoVoltar } from './lib/gesto.js';
 import { Topo, Achadas } from './telas/Topo.jsx';
 import { Inicio } from './telas/Inicio.jsx';
 import { Deck, custoK, Cab } from './telas/Deck.jsx';
@@ -55,6 +56,7 @@ export class App extends Component {
 
   // ---- começo e avisos do navegador
   componentDidMount() {
+    gestoVoltar({ ativo: () => this.m && this.state.pronto, podeVoltar: () => this.state.janelas.length > 0 || this.state.page !== 'inicio', voltar: () => { if (this.state.janelas.length) this.fechar(); else if (this.state.page !== 'inicio') { if (history.state) history.back(); else this.ir(''); } } });
     this.carregar(); addEventListener('resize', this.tam = () => this.setState({ larg: innerWidth }));
     addEventListener('popstate', this.volta = (e) => { const n = e.state?.n || 0; this.setState((s) => ({ janelas: s.janelas.slice(0, n), ...this.mudouRota(s) })); });
     addEventListener('keydown', this.tecla = (e) => { if (e.key === 'Escape' && this.state.janelas.length) { e.preventDefault(); this.fechar(); } const z = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && (z === 'z' || z === 'y') && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); this.andar(z === 'z' && !e.shiftKey); } });
@@ -220,7 +222,7 @@ export class App extends Component {
     return <div class={`app ${this.m ? 'm' : ''}`} style={v}><Topo a={this} />
       {s.page === 'inicio' && <Inicio a={this} />}{s.page === 'keywords' && <Palavras a={this} />}{s.page === 'salvas' && <Salvas a={this} />}
       {gal && <div class="f x1" style="min-height:0;align-items:stretch">{!this.m && lado}<div key="gal" class="x1 rol entra" tabIndex={0} aria-label="Galeria">{this.avisoF() && <p role="status" class="lb ac" style="padding:14px 20px">{this.avisoF()}</p>}<Cab a={this} nome="Galeria" q={gal.length.toLocaleString('pt-BR')}>{!this.m && <BotaoExibir a={this} class="ll sem" style="margin:0 -20px 0 auto;height:100%;min-height:0;font-size:14px" />}</Cab>{!gal.length && <p class="S" style="padding:40px 24px;font-size:24px">Nenhuma carta</p>}<Pilha a={this} itens={gal.map((c) => ({ c }))} /><div style="height:80px" /></div></div>}
-      {gal && this.m && <div class="f lt x0 pe"><BotaoExibir a={this} class="x1 lr" style="min-height:56px" /><Botao i="filtro" class="x1" style="min-height:56px" fn={() => this.abrir('filtros')}>Filtros{this.nFiltros() ? ` (${this.nFiltros()})` : ''}</Botao></div>}
+      {gal && this.m && <div class="f lt x0"><BotaoExibir a={this} class="x1 lr" style="min-height:56px" /><Botao i="filtro" class="x1" style="min-height:56px" fn={() => this.abrir('filtros')}>Filtros{this.nFiltros() ? ` (${this.nFiltros()})` : ''}</Botao></div>}
       {d && (this.m ? <main class="x1 fc" style="min-height:0"><Deck a={this} /></main> : <div class="f x1" style="min-height:0;align-items:stretch">{(s.view === 'cartas' || s.view === 'graficos') && lado}<main class="x1 fc" style="min-height:0"><Deck a={this} /></main></div>)}
       {d && s.dkA && s.dkD.trim() && <Achadas a={this} />}
       {s.janelas.map((j) => { const J = JAN[j.t]; return <J key={j.k} a={this} j={j} />; })}

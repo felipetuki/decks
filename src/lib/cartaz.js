@@ -20,7 +20,7 @@ const lider = (d) => d.cmd.map((c) => nome(carta(c))).join(' + ') || d.name || '
 
 export async function cartaz(a, d) {
   await fontes(); const t = a.tema(), { cv, g, box, tx, cobre, hl, vl } = base(t), N = numeros(d), { med } = a.jogo(d), id = [...identidade(d)], pc = (v) => Math.round(v * 100) + '%', L = d.cmd.map(carta).filter((c) => c && c.img);
-  const [artes, simb] = await Promise.all([Promise.all(L.map((c) => { const x = d.art?.[c.id] || { i: c.img, v: c.ver }; return foto(endereco(x.i, x.v, 'art_crop')); })), Promise.all(id.map((k) => foto(simbolo(k))))]);
+  const [artes, simb] = await Promise.all([Promise.all((d.art?.capa ? [d.art.capa] : L).map((c) => { const x = d.art?.capa || d.art?.[c.id] || { i: c.img, v: c.ver }; return foto(endereco(x.i, x.v, 'art_crop')); })), Promise.all(id.map((k) => foto(simbolo(k))))]);
   const pip = (i, x, y, r) => simb[i] ? g.drawImage(simb[i], x - r, y - r, r * 2, r * 2) : tx(id[i], x, y + r * .4, '700', r, t.text, 'center'), tit = (s, x, y) => tx(s.toUpperCase(), x, y, 'T', 74, t.text);
   const pal = lider(d).toUpperCase().split(' '); let z = 230, ln;
   for (; z > 60; z -= 6) { g.font = `400 ${z}px ${LG}`; ln = ['']; pal.forEach((w) => { const c = ln[ln.length - 1], n = c ? c + ' ' + w : w; if (g.measureText(n).width > 600 && c) ln.push(w); else ln[ln.length - 1] = n; }); if (ln.length * z * .94 <= 390 && ln.every((l) => g.measureText(l).width <= 604)) break; }
@@ -33,7 +33,7 @@ export async function cartaz(a, d) {
   tit('Funções', 588, 1052); bars(N.funcoes, 588, 1106, 33); tit('Tipos', P, 1410); bars(N.tipos.slice(0, 7), P, 1460, Math.min(42, 200 / Math.max(1, N.tipos.length)));
   tit('Terrenos', 588, 1410); tx('por turno', 1032, 1404, '400', 24, t.muted, 'right'); N.queda.forEach((b, i) => { const x = 588 + i * 56, h = 150 * b.v; box(x, 1630 - h, 52, h, t.a); tx(String(Math.round(b.v * 100)), x + 26, 1620 - h, '700', 21, t.text, 'center'); tx(String(b.k), x + 26, 1657, '400', 21, t.muted, 'center'); }); hl(1670);
   [['Comandante', med.cmd > 15 ? '—' : 'T' + med.cmd, 'mediana'], ['Mana', med.mana5, 'turno 5'], ['Travado', med.travou + '%', 'turno 4'], ['Vivo', med.vivo + '%', 'turno 10']].forEach(([x, b, c], i) => { const q = i * 270; if (i) vl(q, 1670, 180); tx(x, q + 32, 1712, '400', 24, t.text); tx(b, q + 32, 1804, 'T', 96, t.text); tx(c, q + 32, 1836, '400', 22, t.muted); }); hl(1850);
-  const ar = L.map((c) => (d.art?.[c.id] || { a: c.artista }).a).filter(Boolean).join(', '); tx(d.fmt, P, 1896, '700', 26, t.text); tx((ar ? 'ilustração: ' + ar + ' · ' : '') + 'estimativa de 500 partidas', 1032, 1896, '400', 20, t.muted, 'right', 760); return cv;
+  const ar = d.art?.capa ? d.art.capa.a : L.map((c) => (d.art?.[c.id] || { a: c.artista }).a).filter(Boolean).join(', '); tx(d.fmt, P, 1896, '700', 26, t.text); tx((ar ? 'ilustração: ' + ar + ' · ' : '') + 'estimativa de 500 partidas', 1032, 1896, '400', 20, t.muted, 'right', 760); return cv;
 }
 
 export async function cartazPartida(a, d, i, n) {

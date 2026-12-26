@@ -18,6 +18,7 @@ test('dados: português, fichas, função e dupla face', () => {
   assert.equal(c('Elfos de Llanowar').nome, 'Llanowar Elves'); assert.equal(c('Delver of Secrets').verso, true); assert.equal(db.todas[c('Garruk Wildspeaker').fichas[0]].nome, 'Beast');
   assert.deepEqual(['Sol Ring', 'Damnation', "Assassin's Trophy", 'Harmonize', 'Forest'].map((n) => c(n).fun), ['A', 'L', 'R', 'C', 'T']);
 });
+test('links da Liga Magic', () => { assert.match(M.naLiga(c('Sol Ring')), /cards\/card&card=Sol%20Ring$/); assert.match(M.naLiga(c('Delver of Secrets')), /cards\/search&card=Delver%20of%20Secrets$/); });
 test('busca com sintaxe', () => {
   assert.deepEqual(acha('!"Sol Ring"'), ['Sol Ring']); assert.deepEqual(acha('t:squirrel t:legendary'), ['Chatterfang, Squirrel General']); assert.ok(acha('id:bg t:legendary').includes('Meren of Clan Nel Toth')); assert.ok(!acha('id:bg').includes('Counterspell'));
   assert.deepEqual(acha('(t:dragon or t:rat) -t:enchantment r>=rare name:s').filter((n) => !/^Card/.test(n)).sort(), ['Relentless Rats', 'Shivan Dragon']); assert.ok(acha('o:/deals \\d+ damage/').includes('Llanowar Wastes')); assert.deepEqual(acha('is:partner'), ['Tymna the Weaver', 'Thrasios, Triton Hero']); assert.deepEqual(acha('banned:oathbreaker'), ['Sol Ring']);
