@@ -14,10 +14,12 @@ export const Regra = ({ t, z = 20 }) => <>{pecas(t).map((p, i) => p.pip ? <img k
 // símbolo da coleção pintado com a cor da raridade
 export const Colecao = ({ url, rar, t = 24 }) => <span class="colecao x0" aria-hidden="true" style={`width:${t}px;height:${t}px`}><i style={`background:${RAR[rar]};-webkit-mask-image:url(${url});mask-image:url(${url})`} /></span>;
 
+// a imagem que ainda vai chegar aparece suave; a que já está guardada aparece na hora
+const suave = (e) => { if (e && !e.complete && !e.dataset.s) { e.dataset.s = 1; e.classList.add('espera'); const f = () => e.classList.remove('espera'); e.addEventListener('load', f, { once: true }); e.addEventListener('error', f, { once: true }); } };
 // imagem da carta com reserva em texto, para quando ela não existe ou não carregou
 export function Carta({ c, tam = 'grid', lado = 'front', style = '', cedo, ...r }) {
   const src = imagem(c, tam, lado), [ruim, setRuim] = useState(''), falhou = !src || ruim === src;
-  return <div class="carta" style={style} {...r}>{falhou ? <div class="vaz S"><strong style="font-weight:500;font-size:16px;line-height:1.05">{nome(c)}</strong><span style="font-size:12px">{linha(c)}</span></div> : <img src={src} alt="" loading={cedo ? 'eager' : 'lazy'} decoding="async" draggable={false} onError={() => setRuim(src)} />}</div>;
+  return <div class="carta" style={style} {...r}>{falhou ? <div class="vaz S"><strong style="font-weight:500;font-size:16px;line-height:1.05">{nome(c)}</strong><span style="font-size:12px">{linha(c)}</span></div> : <img ref={suave} src={src} alt="" loading={cedo ? 'eager' : 'lazy'} decoding="async" draggable={false} onError={() => setRuim(src)} />}</div>;
 }
 export const ArteCarta = ({ c, w, h, style = '' }) => c && c.img ? <img class="x0" loading="lazy" decoding="async" src={endereco(c.img, c.ver, 'art_crop')} alt="" style={`width:${w}px;height:${h};object-fit:cover;background:var(--raise);${style}`} /> : <span class="x0" style={`width:${w}px;height:${h};background:var(--raise);${style}`} />;
 // ilustração do deck: a do comandante, ou a versão escolhida; com dois comandantes, meio a meio
@@ -29,9 +31,9 @@ export function ArteDeck({ d, foco = '50% 25%' }) {
 export const artistas = (d) => d.cmd.map(carta).filter(Boolean).map((c) => ((d.art && d.art[c.id]) || { a: c.artista }).a).filter(Boolean).join(', ');
 export const Tarja = ({ c }) => <span aria-hidden="true" style={`position:absolute;left:0;top:0;width:32px;height:3px;background:${tarja(c)}`} />;
 
-export function Passo({ v, set, h = 40, que = 'no inventário', min = null }) {
+export function Passo({ v, set, h = 40, l = h, que = 'no inventário', min = null }) {
   const n = v === undefined || v === null ? null : v;
-  return <div class="g" style={`grid-template-columns:${h}px minmax(0,1fr) ${h}px;height:${h}px`}><button aria-label={'Uma a menos ' + que} style="font-size:18px" onClick={() => set(n === null ? min : n - 1 < 0 ? min : n - 1)}>−</button><input class="ll lr" value={n === null ? '' : String(n)} placeholder="–" inputmode="numeric" aria-label={'Quantidade ' + que} style="text-align:center;font-weight:700" onInput={(e) => { const x = e.target.value.replace(/\D/g, ''); set(x ? Math.min(999, +x) : min); }} /><button aria-label={'Uma a mais ' + que} style="font-size:18px" onClick={() => set((n || 0) + 1)}>+</button></div>;
+  return <div class="g" style={`grid-template-columns:${l}px minmax(0,1fr) ${l}px;height:${h}px`}><button aria-label={'Uma a menos ' + que} style="font-size:18px" onClick={() => set(n === null ? min : n - 1 < 0 ? min : n - 1)}>−</button><input class="ll lr" value={n === null ? '' : String(n)} placeholder="–" inputmode="numeric" aria-label={'Quantidade ' + que} style="text-align:center;font-weight:700" onInput={(e) => { const x = e.target.value.replace(/\D/g, ''); set(x ? Math.min(999, +x) : min); }} /><button aria-label={'Uma a mais ' + que} style="font-size:18px" onClick={() => set((n || 0) + 1)}>+</button></div>;
 }
 export const Caixinha = ({ on }) => <span aria-hidden="true" class="x0" style={`width:14px;height:14px;border:1px solid ${on ? 'var(--sel)' : 'var(--muted)'};background:${on ? 'var(--sel)' : 'transparent'}`} />;
 export const Opcoes = ({ lista, v, set, h = 48, col, rot }) => <div class="g x0" role="group" aria-label={rot} style={`grid-template-columns:repeat(${col || lista.length},minmax(0,1fr))`}>{lista.map(([k, n, i]) => <button key={k} class={`cel f ${v === k ? 'liga' : ''}`} aria-pressed={v === k} style={`height:${h}px;justify-content:center;gap:10px;font-weight:700`} onClick={() => set(k)}>{i && <Icone i={i} t={18} />}{n}</button>)}</div>;
@@ -39,7 +41,7 @@ export const Rotulo = ({ children }) => <div class="mut p12" style="padding:14px
 
 // campo que também é lista
 export function Busca({ rot, i, q, set, aberto, abrir, h = 'var(--row)', aria, children }) {
-  return <div><label class="f" style={`height:${h};padding-left:20px;gap:12px`}><Icone i={i} /><input class="x1" style="height:100%" value={q} placeholder={rot} aria-label={aria || rot} autocomplete="off" spellcheck={false} onFocus={() => abrir(true)} onInput={(e) => { set(e.target.value); abrir(true); }} onKeyDown={(e) => { if (e.key === 'Escape' && aberto) { e.stopPropagation(); abrir(false); } }} /><button class="cen sem" style="width:48px;height:100%" aria-label={aberto ? 'Fechar opções' : 'Abrir opções'} onClick={(e) => { e.preventDefault(); abrir(!aberto); }}><Icone i={aberto ? 'cima' : 'baixo'} /></button></label>{aberto && <div class="lt rol" style="background:var(--raise);max-height:320px">{children}</div>}</div>;
+  return <div><label class="f" style={`height:${h};padding-left:20px;gap:12px`}><Icone i={i} /><input class="x1" style="height:100%" value={q} placeholder={rot} aria-label={aria || rot} autocomplete="off" spellcheck={false} onFocus={() => abrir(true)} onInput={(e) => { set(e.target.value); abrir(true); }} onKeyDown={(e) => { if (e.key === 'Escape' && aberto) { e.stopPropagation(); abrir(false); } }} /><button class="cen sem" style="width:48px;height:100%" aria-label={aberto ? 'Fechar opções' : 'Abrir opções'} onClick={(e) => { e.preventDefault(); abrir(!aberto); }}><Icone i={aberto ? 'cima' : 'baixo'} /></button></label>{aberto && <div class="lt rol cai" style="background:var(--raise);max-height:320px">{children}</div>}</div>;
 }
 export const Bandeira = ({ l, w = 26 }) => l === 'en'
   ? <svg width={w} height={w * .7} viewBox="0 0 30 21" aria-hidden="true"><path fill="#fff" d="M0 0h30v21H0z" /><path stroke="#c23b3b" stroke-width="1.62" d="M0 .8h30M0 4h30M0 7.300h30M0 10.500h30M0 13.700h30M0 17h30M0 20.200h30" /><path fill="#33407a" d="M0 0h13v11.300H0z" /><path stroke="#fff" stroke-width="1.100" stroke-linecap="round" stroke-dasharray="0 3" d="M2 2.500h10M3.500 5.600h8M2 8.800h10" /></svg>

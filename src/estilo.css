@@ -77,3 +77,20 @@ button:hover > .vaga { color: var(--accent); border-color: var(--accent); }
 input[type=search]::-webkit-search-cancel-button { display: none; }
 
 .proibida { display: block; padding: 2px 2px 5px; color: #0b0b0c; font-size: 12px; font-weight: 700; line-height: 1.25; text-align: center; overflow: hidden; }
+
+/* movimento: curto, só opacidade e transform, e nada segura o toque */
+button, .bt { transition: background-color .12s, opacity .12s; }
+button:active:not(:disabled, .fundo, .sem) { opacity: .6; transition-duration: 0s; }
+.carta { transition: transform .16s ease-out; } button:active > .carta, button:active .carta { transform: scale(.98); }
+.carta img { transition: opacity .18s; } .carta img.espera { opacity: 0; }
+.entra { animation: surge .14s ease-out; } .fundo { animation: surge .14s ease-out; }
+[role=dialog] { animation: abre .18s cubic-bezier(.2, .8, .3, 1); } .m [role=dialog] { animation-name: sobe; }
+.cai, .m .cai { animation: cai .14s ease-out; }
+.cresce { transform-origin: bottom; animation: cresce .32s cubic-bezier(.2, .8, .3, 1); transition: height .2s ease-out; }
+.corre { transform-origin: left; animation: estica .32s cubic-bezier(.2, .8, .3, 1); }
+@keyframes surge { from { opacity: 0; } }
+@keyframes abre { from { transform: scale(.985); opacity: 0; } }
+@keyframes cai { from { transform: translateY(-6px); opacity: 0; } }
+@keyframes cresce { from { transform: scaleY(0); } }
+@keyframes estica { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .entra, .fundo, [role=dialog], .m [role=dialog], .cai, .m .cai, .cresce, .corre { animation: none; } button, .bt, .carta, .carta img, .cresce { transition: none; } }
