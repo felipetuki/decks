@@ -102,3 +102,12 @@ test('Brawl oficial: 60 cartas do Standard', () => {
 test('proibida: só onde foi banida, e restrita à parte', () => {
   const x = c('Sol Ring'); assert.deepEqual([M.proibidaEm(x), M.restritaEm(x)], [['Oathbreaker', 'Legacy'], ['Vintage']]); assert.deepEqual(['Commander', 'Oathbreaker', 'Brawl'].map((f) => M.naoVale(x, f)), [false, true, true]); assert.deepEqual(M.proibidaEm(c('Counterspell')), ['Commander']); assert.deepEqual(M.proibidaEm(c('Murder')), []); assert.equal(M.naoVale(c('Beast'), 'Brawl'), false);
 });
+test('nome de carta ganha do nome de uma face; parecidas respeitam o alvo', async () => {
+  const base = { x: '', t: 'Instant', m: '{1}{B}{B}', c: 3, C: 'B', I: 'B', L: 'l'.repeat(16), r: 0, R: 'R' }, k = (n, o) => ({ ...base, o: 'id-' + n, n, ...o });
+  const antes = { ...db }; db.porNome = new Map(); db.porId = new Map(); db.funcoes = null;
+  M.monta([k('Frente // Verso', { f: [{ n: 'Frente' }, { n: 'Verso' }] }), k('Verso'), k('Mata', { x: 'Destroy target creature.' }), k('Derruba', { x: 'Destroy target creature with flying.', c: 2 }), k('Rasga', { x: 'Destroy target creature.', c: 2, t: 'Sorcery' }), k('Enferruja', { x: 'Destroy target artifact.' }), k('Vezes', { x: 'Destroy target creature with mana value X.', m: '{X}{B}', c: 1 })], { sub: {}, c: [] }, {});
+  assert.equal(c('Verso').nome, 'Verso'); assert.equal(c('Frente').nome, 'Frente // Verso');
+  const { similares } = await import('../src/lib/similares.js'), r = similares(c('Mata')), n = r.map((x) => x.c.nome);
+  assert.equal(n[0], 'Rasga'); assert.ok(!n.includes('Enferruja') || n.indexOf('Enferruja') > n.indexOf('Derruba')); assert.deepEqual(r.find((x) => x.c.nome === 'Derruba').ruim, ['alvo restrito']); assert.ok(!r.find((x) => x.c.nome === 'Vezes')?.barata);
+  Object.assign(db, antes);
+});

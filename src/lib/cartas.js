@@ -28,7 +28,11 @@ export async function carrega() {
 export function monta(cs, pt, info) {
   db.todas = cs.map((r, i) => abre(r, i, pt.c[i])); db.sub = pt.sub; db.info = info;
   const nome = (t, c) => { const k = semAcento(t); const a = db.porNome.get(k); if (!a || (a.ficha && !c.ficha)) db.porNome.set(k, c); };
-  for (const c of db.todas) { db.porId.set(c.id, c); nome(c.nome, c); (c.faces || []).forEach((f) => nome(f.n, c)); if (c.pt) { nome(c.pt.nome, c); c.pt.nome.split(' // ').forEach((x) => nome(x, c)); } }
+  // o nome inteiro vale mais que o de uma face: "Sign in Blood" é a carta, não o verso de outra
+  for (const c of db.todas) { db.porId.set(c.id, c); nome(c.nome, c); }
+  for (const c of db.todas) if (c.faces?.[0]) nome(c.faces[0].n, c);
+  for (const c of db.todas) if (c.pt) nome(c.pt.nome, c);
+  for (const c of db.todas) { (c.faces || []).slice(1).forEach((f) => nome(f.n, c)); if (c.pt) c.pt.nome.split(' // ').forEach((x) => nome(x, c)); }
   db.pronto = true;
 }
 // esclarecimentos oficiais de uma carta: [data, texto, é da Wizards]
