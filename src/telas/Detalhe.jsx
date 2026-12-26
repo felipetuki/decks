@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { nome, linha, regras, pecas, estat, RARIDADES, FUNCOES, lingua, semImagemPt, db, legalEm, semAcento, idioma, simbolos, naLiga, noEdhrec, impressao, comVersao, podeLiderar, fazPar, cabe, proibidaEm, restritaEm } from '../lib/cartas.js';
-import { carta } from '../lib/decks.js';
+import { nome, linha, regras, pecas, estat, RARIDADES, FUNCOES, lingua, semImagemPt, db, legalEm, semAcento, idioma, simbolos, naLiga, noEdhrec, impressao, comVersao, proibidaEm, restritaEm } from '../lib/cartas.js';
+import { carta, podeComandar } from '../lib/decks.js';
 import { guardada } from '../lib/dados.js';
 import { palavra, nomeDe, explica } from '../lib/palavras.js';
 import { Carta, Icone, BotIcone, Botao, Passo, Busca, Caixinha, Idiomas, Bandeira, Desliza, Regra, Janela, Pip, Colecao } from './Pecas.jsx';
@@ -31,7 +31,7 @@ export function Detalhe({ a, j }) {
   useEffect(() => { let vivo = true; setVs([]); setVi(-1); setPg(0); if (!c || c.propria || !c.img) return; const t = setTimeout(() => versoes(c, lv).then((l) => { if (!vivo) return; const at = lv === 'pt' && c.pt?.img ? c.pt.img : c.img, r = [...l.filter((x) => x.i === at), ...l.filter((x) => x.i !== at)]; if (r.length && r[0].i !== at) r.unshift(null); if (r.length > 1) { setVs(r); setVi(0); } }), 300); return () => { vivo = false; clearTimeout(t); }; }, [j.c, lv]);
   if (!c) return null;
   const p = m ? 16 : 28, noDeck = s.page === 'deck' && !c.ficha, d = noDeck || s.page === 'deck' ? a.deck() : null, l = lingua(c), est = estat(c), salva = guardada(D, c.id), lider = d && d.cmd.includes(c.id), q = d ? lider ? 1 : (d.cards.find((x) => x[0] === c.id) || [0, 0])[1] : 0, tem = D.own[c.id], falta = noDeck && tem !== undefined && tem < q ? q - tem : 0, txt = regras(c, l), fmt = d ? d.fmt : 'Commander', ban = c.propria ? [] : proibidaEm(c), res = c.propria ? [] : restritaEm(c), foraDo = !!d && !c.propria && !c.ficha && legalEm(c, fmt) === 'n';
-  const um = d && carta(d.cmd[0]), podeCmd = d && !c.propria && (lider || (q > 0 && (podeLiderar(c, d.fmt) || (um && fazPar(um, c, d.fmt) && (d.fmt !== 'Oathbreaker' || cabe(c, um.ident))))));
+  const podeCmd = !!d && podeComandar(d, c);
   const V = vi > 0 ? vs[vi] : null, cv = V ? comVersao(c, V) : c, ed = impressao(cv), gera = c.terreno ? [...'WUBRGC'].filter((k) => c.gera.includes(k)) : [];
   const cu = (c.custo || '').split(' // ').filter(Boolean);
   const preco = cv.usd ? 'US$ ' + cv.usd.toFixed(2).replace('.', ',') : cv.eur ? '€ ' + cv.eur.toFixed(2).replace('.', ',') : '', chave = !!d && (d.chave || []).includes(c.id), talvez = !!d && d.talvez.includes(c.id);

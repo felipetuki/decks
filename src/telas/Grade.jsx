@@ -1,9 +1,16 @@
+import { useEffect } from 'preact/hooks';
 import { nome, naoVale, proibidaEm, DO_SITE } from '../lib/cartas.js';
 import { guardada } from '../lib/dados.js';
+import { segura } from './Atalhos.jsx';
 import { Carta, Icone, Passo, Tarja, Fim } from './Pecas.jsx';
 
 export function Celula({ a, c, q = 0, modo, onde }) {
   const s = a.state, D = s.dados, marcando = modo === 'marcar', noDeck = modo === 'deck' || modo === 'talvez' || marcando, tem = D.own[c.id], falta = !c.ficha && tem !== undefined && q && tem < q ? q - tem : 0, dk = noDeck && a.deck(), pro = noDeck ? !!dk && naoVale(c, dk.fmt) : false, ban = noDeck ? [] : proibidaEm(c).filter((f) => DO_SITE.includes(f)), eChave = noDeck && !!a.deck()?.chave?.includes(c.id), salva = guardada(D, c.id), tg = marcando ? [] : a.tagsDe(c), fica = marcando && !a.cortadas().includes(c.id), rapido = modo === 'deck' && (c.ficha || c.basico) && a.largCarta() > 125, h = a.m ? 44 : 38;
+  // no celular a grade é só imagem, colada; as ações ficam na janela da carta e no toque longo
+  if (a.m) { const ruim = pro || ban.length > 0, selo = 'height:20px;padding:0 6px;background:rgba(11,11,12,.82);color:#ededeb;font-weight:700;gap:4px';
+    return <button class="toca peca" style={marcando && !fica ? 'opacity:.35' : ''} aria-label={marcando ? 'Manter ' + nome(c) + ' no Oathbreaker' : nome(c)} aria-description={ruim ? 'Proibida' : undefined} aria-pressed={marcando ? fica : undefined} {...(marcando ? {} : segura(a, c))} onClick={marcando ? () => a.cortar(c.id) : () => a.tocar(c)}><Carta c={c} tam={a.largCarta() * a.z > 280 ? 'display' : 'grid'} />
+      {(ruim || fica) && <span aria-hidden="true" style={`position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--${fica ? 'accent' : 'proibida'})`} />}{pro && <span class="proibida" aria-hidden="true">Proibida</span>}
+      <span class="f p12" style="position:absolute;left:0;bottom:0;gap:1px">{q > 1 && <span class="f" style={selo}>×{q}</span>}{eChave && <span class="f" style={selo} role="img" aria-label="Carta-chave"><Icone i="chave" t={12} /></span>}{falta > 0 && <span class="f" style={selo} aria-label={'Faltam ' + falta}><Icone i="caixa" t={11} />−{falta}</span>}</span></button>; }
   return <div class="fc lr lb" style="position:relative;min-width:0"><Tarja c={c} />
     <div class="fc x1" style="padding:var(--pad) var(--pad) calc(var(--pad)*.7);gap:8px">
       <button class="sem" style={`display:block;width:100%;border-radius:${pro ? '8px' : '4.75%/3.4%'};${pro ? 'background:var(--proibida);' : ''}opacity:${marcando && !fica ? .35 : 1};position:relative;box-shadow:${pro || ban.length ? '0 0 0 3px var(--proibida)' : fica ? '0 0 0 3px var(--accent)' : 'none'}`} aria-label={marcando ? 'Manter ' + nome(c) + ' no Oathbreaker' : nome(c)} aria-pressed={marcando ? fica : undefined} onClick={marcando ? () => a.cortar(c.id) : () => a.tocar(c)}>{pro && <span class="proibida">Proibida</span>}<Carta c={c} tam={a.largCarta() * a.z > 280 ? 'display' : 'grid'} /></button>
@@ -16,4 +23,6 @@ export function Celula({ a, c, q = 0, modo, onde }) {
     {!noDeck && <div class="lt g" style="grid-template-columns:1fr 1fr"><button class="cen lr" style={`height:${h}px`} aria-label={'Adicionar a um deck: ' + nome(c)} title="Adicionar" onClick={() => a.abrir('adicionar', { c: c.id })}><Icone i="mais" /></button><button class={`cen ${salva ? 'prin' : ''}`} style={`height:${h}px`} aria-label={'Salvar: ' + nome(c)} aria-pressed={salva} title="Salvar" onClick={(e) => a.guardar(c, e.currentTarget)}><Icone i="salvar" /></button></div>}
   </div>;
 }
-export const Grade = ({ a, itens, modo, onde, mais, children }) => <><div class="g" style={`grid-template-columns:repeat(var(--cols),minmax(0,1fr))`}>{itens.map(({ c, q }) => <Celula key={c.id} a={a} c={c} q={q} modo={modo} onde={onde && onde(c)} />)}{children}</div>{mais && <Fim fn={mais} k={itens.length} />}</>;
+// ensina o toque longo uma vez só
+function useDica(a, on) { useEffect(() => { if (!on || !a.m || a.state.pref.segura) return; const t = setTimeout(() => { if (a.state.toast || a.state.janelas.length) return; a.setPref({ segura: 1 }); a.dizer('Segure uma carta para ver atalhos', null, 'info'); }, 2500); return () => clearTimeout(t); }, [on]); }
+export const Grade = ({ a, itens, modo, onde, mais, children }) => { useDica(a, itens.length > 0 && modo !== 'marcar'); return <><div class={`g ${a.m ? 'mural' : ''}`} style={`grid-template-columns:repeat(var(--cols),minmax(0,1fr))`}>{itens.map(({ c, q }) => <Celula key={c.id} a={a} c={c} q={q} modo={modo} onde={onde && onde(c)} />)}{children}</div>{mais && <Fim fn={mais} k={itens.length} />}</>; };

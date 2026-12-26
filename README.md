@@ -51,6 +51,7 @@ npm test
 - **Diagnóstico** vale só para Commander. As metas ficam em `src/lib/diagnostico.js` e podem ser ajustadas em cada deck. Uma carta pode contar em mais de uma função. **Cartas-chave** são as que você mesmo marca na janela da carta.
 - **Comparar** guarda uma única versão anterior por deck: ela é tirada quando você volta a mexer depois de uma hora parado, ao substituir a lista inteira ou quando você toca em **Guardar agora**.
 - **Coleções**: o marcador de cada carta abre a escolha. **Compras** e **Salvas** existem sempre; as outras são suas. Dá para criar várias listas de compras: cada uma soma os preços, aceita quantidades, puxa o que falta em cada deck e, ao marcar **Comprei**, passa a carta para o inventário. Na planilha, tudo fica na aba Salvas.
+- **No celular**, a grade mostra só as cartas. Um toque abre a carta; segurar abre os atalhos dela.
 - **Exibir** muda a ordem, mostra cartas ou só nomes e separa por categoria, em linhas ou lado a lado. Os decks e a galeria lembram escolhas diferentes.
 - **Versões**: ao abrir uma carta, o site pergunta ao Scryfall quais são as outras ilustrações. É uma consulta por carta, guardada enquanto o site estiver aberto.
 - **Sem internet**, o site abre com seus decks, a busca e as regras das cartas dos seus decks. As imagens aparecem só para as cartas já vistas no aparelho.

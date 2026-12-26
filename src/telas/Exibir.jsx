@@ -6,12 +6,13 @@ import { ORDENS } from '../lib/ordem.js';
 import { tela, COLUNAS } from '../lib/tema.js';
 import { Opcoes, Rotulo, Icone, Custo, Tarja, Fim, BotIcone, Puxador } from './Pecas.jsx';
 import { Grade } from './Grade.jsx';
+import { segura } from './Atalhos.jsx';
 import { Cab } from './Deck.jsx';
 import { Marcha } from './Janelas.jsx';
 
 const Linha = ({ a, c, q, modo, onde }) => {
   const D = a.state.dados, d = modo ? a.deck() : null, tem = D.own[c.id], falta = !c.ficha && tem !== undefined && q && tem < q ? q - tem : 0, ruim = d ? naoVale(c, d.fmt) : proibidaEm(c).some((f) => DO_SITE.includes(f)), lider = d && d.cmd.includes(c.id);
-  return <button class="f lr lb" style="position:relative;width:100%;min-width:0;min-height:42px;padding:4px 10px;gap:8px;text-align:left" title={onde || undefined} onClick={() => a.ver(c)}><Tarja c={c} />{q > 1 && <strong class="x0 p13">{q}</strong>}<span class="el x1 p13" style={ruim ? 'color:var(--proibida)' : lider ? 'font-weight:700' : ''}>{nome(c)}{ruim && <span class="oculto">, proibida</span>}</span>
+  return <button class="toca f lr lb" style="position:relative;width:100%;min-width:0;min-height:42px;padding:4px 10px;gap:8px;text-align:left" title={onde || undefined} {...segura(a, c)} onClick={() => a.ver(c)}><Tarja c={c} />{q > 1 && <strong class="x0 p13">{q}</strong>}<span class="el x1 p13" style={ruim ? 'color:var(--proibida)' : lider ? 'font-weight:700' : ''}>{nome(c)}{ruim && <span class="oculto">, proibida</span>}</span>
     {d && d.chave?.includes(c.id) && <span role="img" aria-label="Carta-chave" class="g x0 ac"><Icone i="chave" t={13} /></span>}{guardada(D, c.id) && <span role="img" aria-label="Salva" class="g x0 mut"><Icone i="salvar" t={12} /></span>}{falta > 0 && <span class="ac p12 x0" aria-label={'Faltam ' + falta}>−{falta}</span>}<Custo c={c} t={14} /></button>;
 };
 // cartas ou nomes, conforme a escolha

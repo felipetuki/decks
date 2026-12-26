@@ -1,5 +1,5 @@
 // Decks: tamanho, avisos, importar e exportar listas.
-import { db, semAcento as norm, nome, grupo, GRUPOS, FUNCOES, maximo, legalEm, cabe, carta } from './cartas.js';
+import { db, semAcento as norm, nome, grupo, GRUPOS, FUNCOES, maximo, legalEm, cabe, carta, podeLiderar, fazPar } from './cartas.js';
 export const TAMANHO = { Commander: 100, Oathbreaker: 60, Brawl: 60 };
 export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export { carta };
@@ -78,4 +78,9 @@ export function compras(decks, tenho, dividindo) {
   decks.forEach((d) => itens(d).forEach(({ c, q }) => { if (c.ficha || (c.basico && tenho[c.id] === undefined)) return; const x = m.get(c.id) || { c, precisa: 0, em: [] }; x.precisa = dividindo ? Math.max(x.precisa, q) : x.precisa + q; x.em.push(d); m.set(c.id, x); }));
   const l = [...m.values()].map((x) => ({ ...x, q: x.precisa - (tenho[x.c.id] || 0) })).filter((x) => x.q > 0).sort((a, b) => (b.c.usd || 0) - (a.c.usd || 0) || nome(a.c).localeCompare(nome(b.c)));
   return { l, n: l.reduce((s, x) => s + x.q, 0), usd: l.reduce((s, x) => s + x.q * (x.c.usd || 0), 0), sem: l.filter((x) => !x.c.usd).length };
+}
+// a carta pode assumir (ou já está em) o comando deste deck?
+export function podeComandar(d, c) {
+  if (c.propria || c.ficha) return false; if (d.cmd.includes(c.id)) return true; if (!d.cards.some((x) => x[0] === c.id)) return false; const um = carta(d.cmd[0]);
+  return podeLiderar(c, d.fmt) || !!(um && fazPar(um, c, d.fmt) && (d.fmt !== 'Oathbreaker' || cabe(c, um.ident)));
 }

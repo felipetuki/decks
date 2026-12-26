@@ -8,6 +8,7 @@ import { linhaDo } from './lib/diagnostico.js';
 import { tema, DENSIDADE, COLUNAS, TEXTO, LADO, tela } from './lib/tema.js';
 import { lerDados, gravarDados, lerPref, gravarPref, conexao, conectar, sincronizar, testar, vazio, achatar, montar, lerHistorico, gravarHistorico, mudanca, anotar, aplicarMudanca, guardada, listasDe } from './lib/dados.js';
 import { copiarCarta, copiarTexto, textoDaCarta, salvarArquivo } from './lib/copiar.js';
+import { Atalhos } from './telas/Atalhos.jsx';
 import { gestoVoltar } from './lib/gesto.js';
 import { Topo, Achadas } from './telas/Topo.jsx';
 import { Inicio } from './telas/Inicio.jsx';
@@ -27,7 +28,7 @@ import { Similares } from './telas/Similares.jsx';
 import { Botao, caixa } from './telas/Pecas.jsx';
 
 const F0 = () => ({ diag: null, cor: [], custo: [], rar: [], inv: [], marca: [], sel: { tipo: [], sub: [], fun: [], tags: [], chave: [], set: [], arte: [] } });
-const JAN = { ver: Detalhe, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar };
+const JAN = { ver: Detalhe, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar, atalhos: Atalhos };
 const VIEWS = ['cartas', 'graficos', 'simulacao', 'notas'];
 const id0 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const sem = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
@@ -72,6 +73,8 @@ export class App extends Component {
   irDeck(d, v = 'cartas') { this.ir('deck/' + encodeURIComponent(d) + (v === 'cartas' ? '' : '/' + v)); }
   abrir(t, o = {}) { const janelas = [...this.state.janelas, { t, ...o, k: id0() }]; history.pushState({ n: janelas.length }, ''); this.setState({ janelas, toast: null, dkA: t === 'ver' ? this.state.dkA : false }); }
   fechar() { if (this.state.janelas.length) history.back(); }
+  // troca a janela de cima por outra, sem empilhar
+  passar(t, o = {}) { const janelas = this.state.janelas.slice(); janelas[janelas.length - 1] = { t, ...o, k: id0() }; this.setState({ janelas }); }
   trocarVista(c) { const j = this.state.janelas.slice(); j[j.length - 1] = { t: 'ver', c: c.id, k: id0() }; this.setState({ janelas: j }); }
   // aviso no rodapé: deu certo, deu errado ou só um lembrete
   dizer(t, desfaz, tipo = 'ok') { this.setState({ toast: { t, desfaz: desfaz || null, tipo, k: id0(), ms: desfaz ? 8000 : tipo === 'erro' ? Math.max(6000, t.length * 90) : Math.max(3000, t.length * 70) } }); }
@@ -140,6 +143,7 @@ export class App extends Component {
   nomeLista(k, nm) { const n = nm.trim().slice(0, 60); if (n) this.mexe((d) => { d.listas = d.listas.map((x) => x.id === k ? { ...x, name: n } : x); }, 'l/' + k); }
   matarLista(k) { const { listas, naLista } = this.state.dados; this.mexe((d) => { d.listas = listas.filter((x) => x.id !== k); d.naLista = { ...naLista }; delete d.naLista[k]; }); this.setState({ colecao: 'geral' }); this.dizer('Excluída', () => this.mexe((d) => { d.listas = listas; d.naLista = naLista; })); }
   setQtd(dk, id, q) { const d = this.deck(dk), c = carta(id), mx = maximo(c); if (d.cmd.includes(id)) { this.erro('É o comandante'); return; } if (q > mx) { q = mx; this.erro(mx === 1 ? 'Só 1 cópia' : 'Até ' + mx + ' cópias'); } q = Math.max(0, q); const tem = d.cards.some((x) => x[0] === id); this.mudaDeck(dk, { cards: !q ? d.cards.filter((x) => x[0] !== id) : tem ? d.cards.map((x) => x[0] === id ? [id, q] : x) : [...d.cards, [id, q]] }); }
+  tirar(dk, c) { const { cards } = this.deck(dk); this.mudaDeck(dk, { cards: cards.filter((x) => x[0] !== c.id) }); this.dizer(nome(c) + ' saiu do deck', () => { this.mudaDeck(dk, { cards }); this.dizer('Desfeito'); }); }
   addExtra(dk, id) { const d = this.deck(dk); if (d.extras.includes(id)) { this.erro('Já está em ' + d.name); return; } this.mudaDeck(dk, { extras: [...d.extras, id] }); this.dizer('Adicionado'); }
   tiraExtra(dk, id) { const d = this.deck(dk); this.dizer('Removido'); this.mudaDeck(dk, { extras: d.extras.filter((x) => x !== id) }); }
   porNoDeck(dk, c, menu) { const d = this.deck(dk), n = (d.cards.find((x) => x[0] === c.id) || [0, 0])[1]; if (c.ficha ? d.extras.includes(c.id) : d.cmd.includes(c.id) || n >= maximo(c)) { this.erro('Já está em ' + d.name); return; } const tv = d.talvez; if (c.ficha) this.addExtra(dk, c.id); else { this.setQtd(dk, c.id, n + 1); if (tv.includes(c.id)) this.mudaDeck(dk, { talvez: tv.filter((x) => x !== c.id) }); } const ruim = naoVale(c, d.fmt); this.dizer(ruim ? 'Adicionada, mas é proibida em ' + d.fmt : 'Adicionada a ' + d.name, () => { if (c.ficha) this.tiraExtra(dk, c.id); else { this.setQtd(dk, c.id, n); this.mudaDeck(dk, { talvez: tv }); } }, ruim ? 'erro' : 'ok'); if (menu) this.fechar(); }
