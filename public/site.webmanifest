@@ -1,0 +1,1 @@
+{ "name": "Decks", "short_name": "Decks", "start_url": "./", "display": "standalone", "background_color": "#0b0b0c", "theme_color": "#0b0b0c", "icons": [{ "src": "./icone.svg", "type": "image/svg+xml", "sizes": "any" }, { "src": "./icone-512.png", "type": "image/png", "sizes": "512x512" }] }

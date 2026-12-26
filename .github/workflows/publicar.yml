@@ -1,0 +1,50 @@
+# Monta o site e publica no GitHub Pages: a cada mudança, toda segunda de madrugada e quando você pedir.
+name: Publicar
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 8 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Semana
+        id: semana
+        run: echo "n=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      # as cartas são baixadas uma vez por semana; mudanças no código reaproveitam as que já vieram
+      - name: Cartas guardadas
+        id: cartas
+        uses: actions/cache@v6
+        with:
+          path: public/dados
+          key: cartas-${{ steps.semana.outputs.n }}-${{ hashFiles('scripts/cartas.mjs') }}
+      - name: Baixar cartas do Scryfall
+        if: steps.cartas.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        run: npm run cartas
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: site
+        uses: actions/deploy-pages@v5

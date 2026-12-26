@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, rmSync, mkdirSync, mkdtempSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { grava } from './ficticio.mjs';
+
+const raiz = new URL('..', import.meta.url).pathname, pasta = mkdtempSync(join(tmpdir(), 'decks-'));
+mkdirSync(pasta + '/scripts'); mkdirSync(pasta + '/public'); cpSync(raiz + 'scripts/cartas.mjs', pasta + '/scripts/cartas.mjs');
+await grava(pasta + '/fonte', 300); execFileSync('gzip', [pasta + '/fonte/all_cards.jsonl', pasta + '/fonte/art_tags.jsonl']);
+execFileSync('node', [pasta + '/scripts/cartas.mjs'], { env: { ...process.env, DADOS_LOCAIS: pasta + '/fonte' } });
+const J = (n) => JSON.parse(readFileSync(`${pasta}/public/dados/${n}.json`)), M = await import('../src/lib/cartas.js'), { db } = M; M.monta(J('cartas'), J('pt'), J('info')); const J2 = { t: J('funcoes'), cache: new Map() }; const RG = JSON.parse(readFileSync(`${pasta}/public/dados/regras/${M.db.porNome.get('blood artist').id.slice(0, 2)}.json`)); rmSync(pasta, { recursive: true });
+const D = await import('../src/lib/decks.js'), Q = await import('../src/lib/consulta.js'), S = await import('../src/lib/simulacao.js'), X = await import('../src/lib/dados.js'), C = await import('../src/lib/copiar.js');
+const c = (n) => db.porNome.get(M.semAcento(n)), acha = (q, ctx) => { const r = Q.consulta(q, ctx); assert.deepEqual(r.warn, [], q); return db.todas.filter(r.fn).map((x) => x.nome); };
+
+test('dados: português, fichas, função e dupla face', () => {
+  assert.equal(c('Elfos de Llanowar').nome, 'Llanowar Elves'); assert.equal(c('Delver of Secrets').verso, true); assert.equal(db.todas[c('Garruk Wildspeaker').fichas[0]].nome, 'Beast');
+  assert.deepEqual(['Sol Ring', 'Damnation', "Assassin's Trophy", 'Harmonize', 'Forest'].map((n) => c(n).fun), ['A', 'L', 'R', 'C', 'T']);
+});
+test('busca com sintaxe', () => {
+  assert.deepEqual(acha('!"Sol Ring"'), ['Sol Ring']); assert.deepEqual(acha('t:squirrel t:legendary'), ['Chatterfang, Squirrel General']); assert.ok(acha('id:bg t:legendary').includes('Meren of Clan Nel Toth')); assert.ok(!acha('id:bg').includes('Counterspell'));
+  assert.deepEqual(acha('(t:dragon or t:rat) -t:enchantment r>=rare name:s').filter((n) => !/^Card/.test(n)).sort(), ['Relentless Rats', 'Shivan Dragon']); assert.ok(acha('o:/deals \\d+ damage/').includes('Llanowar Wastes')); assert.deepEqual(acha('is:partner'), ['Tymna the Weaver', 'Thrasios, Triton Hero']); assert.deepEqual(acha('banned:oathbreaker'), ['Sol Ring']);
+  assert.ok(acha('dragão').includes('Shivan Dragon')); assert.deepEqual(acha('is:gamechanger'), ['Fierce Guardianship']); assert.ok(Q.consulta('cube:x').warn.length);
+});
+test('limite de cópias e comandantes', () => {
+  assert.deepEqual(['Sol Ring', 'Forest', 'Relentless Rats', 'Seven Dwarves'].map((n) => M.maximo(c(n))), [1, 999, 999, 7]);
+  assert.ok(M.podeLiderar(c('Meren of Clan Nel Toth'), 'Commander')); assert.ok(!M.podeLiderar(c('Garruk Wildspeaker'), 'Commander')); assert.ok(M.podeLiderar(c('Garruk Wildspeaker'), 'Oathbreaker')); assert.ok(M.fazPar(c('Tymna the Weaver'), c('Thrasios, Triton Hero'), 'Commander')); assert.ok(!M.fazPar(c('Tymna the Weaver'), c('Meren of Clan Nel Toth'), 'Commander'));
+});
+test('importar e exportar', () => {
+  const L = D.lerLista('Commander\n1 Meren of Clan Nel Toth (C15) 49 *CMDR*\n\nDeck\n1x Sol Ring #Rápida #!Favorita\n20 Floresta\n1 Delver of Secrets\n2 Nada Existe\n1 Harmonize [Compra cartas]\nSideboard\n1 Counterspell');
+  assert.deepEqual(L.cmd, [c('Meren of Clan Nel Toth').id]); assert.deepEqual(L.itens.map((x) => [x.c.nome.slice(0, 6), x.q]), [['Meren ', 1], ['Sol Ri', 1], ['Forest', 20], ['Delver', 1], ['Harmon', 1]]); assert.deepEqual(L.miss, ['Nada Existe']); assert.deepEqual(L.tags.map((t) => [t.name, t.todos]), [['Rápida', false], ['Favorita', true], ['Compra cartas', false]]);
+  const d = D.novoDeck({ name: 'Raiz', cmd: L.cmd, cards: [[c('Sol Ring').id, 1], [c('Forest').id, 10]] }), P = D.plano(d, L.itens, 'soma'), de = (n) => P.find((x) => x.c === c(n)); assert.equal(de('Forest').para, 30); assert.equal(de('Sol Ring').para, 1); assert.ok(de('Meren of Clan Nel Toth').lider); assert.equal(D.plano(d, L.itens, 'troca').find((x) => x.c === c('Forest')).para, 20);
+  for (const modo of ['tipo', 'funcao', 'simples']) { const v = D.lerLista(D.escreverLista(d, { modo })); assert.equal(v.itens.reduce((n, x) => n + x.q, 0), 12, modo); assert.deepEqual(v.miss, []); if (modo !== 'simples') { assert.deepEqual(v.cmd, d.cmd); assert.equal(v.titulo, 'Raiz'); } }
+});
+test('texto copiado', () => {
+  const e = c('Llanowar Elves'); assert.equal(C.textoDaCarta(e), 'Llanowar Elves {G}\nCreature — Elf Druid (1/1)\n\n"{T}: Add {G}."'); assert.equal(C.textoDaCarta(e, true), ' *Llanowar Elves {G}* \n _Creature — Elf Druid (1/1)_ \n\n"{T}: Add {G}."');
+  M.idioma.geral = 'pt'; assert.equal(C.textoDaCarta(e), 'Elfos de Llanowar {G}\nCriatura — Elfo Druida (1/1)\n\n"{T}: Adicione {G}."'); assert.equal(C.textoDaCarta(c('Harmonize')).split('\n')[0], 'Harmonize {2}{G}{G}'); M.idioma.geral = 'en';
+});
+test('simulação', () => {
+  const d = D.novoDeck({ cmd: [c('Meren of Clan Nel Toth').id], cards: [[c('Forest').id, 20], [c('Swamp').id, 17], ...db.todas.filter((x) => M.cabe(x, 'BG') && !x.ficha && !x.terreno && x.nome !== 'Meren of Clan Nel Toth').slice(0, 62).map((x) => [x.id, 1])] }); assert.equal(D.total(d), 100);
+  const B = S.pecas(d), h = S.mao(B, 1, 0), g = S.partida(B, h, 1, 3, 1), m = S.media(B, 3, 1); assert.equal(h.mao.length, 7); assert.equal(h.grim.length, 92); assert.ok(g.T.length >= 5 && g.T.every((x) => x.usou <= x.mana)); assert.ok(m.cmd >= 4 && m.cmd < 9, 'comandante no turno ' + m.cmd); assert.equal(S.mao(B, 1, 2).mao.length, 6);
+});
+test('planilha: ida, volta e junção', () => {
+  const m = c('Meren of Clan Nel Toth').id, s = c('Sol Ring').id, d = { ...X.vazio(), decks: [D.novoDeck({ id: 'a', name: '=Raiz', cmd: [m], cards: [[s, 1]], extras: ['x:Veneno'], note: 'oi', at: 5 })], own: { [s]: 2 }, saved: [s, m], notes: { [s]: 'boa' }, tags: [{ id: 't', name: 'Combo', deck: 'a' }], tagged: { t: [s] } };
+  const f = X.achatar(d), ab = X.paraAbas(f); assert.ok(X.iguais(X.deAbas(ab), f)); assert.deepEqual(X.achatar(X.montar(f)), f);
+  ab.Cartas.push(['=Raiz', 'forest', '12', '', '', '']); ab['Coleção'].push(['Damnation', '1', '']); const v = X.deAbas(ab); assert.equal(v['c/a/' + c('Forest').id], 12); assert.equal(v['o/' + c('Damnation').id], 1);
+  const cel = { ...f, 'o/z': 3 }, pc = { ...f }; delete pc['n/' + s]; const j = X.juntar(f, cel, pc); assert.equal(j['o/z'], 3); assert.equal(j['n/' + s], undefined);
+  ab.Cartas.push(['=Raiz', 'Carta Inventada', '1', '', '', '']); const w = X.deAbas(ab); assert.equal(w['c/a/?Carta Inventada'], 1); assert.ok(X.paraAbas(w).Cartas.some((l) => l[1] === 'Carta Inventada' && l[5] === ''));
+});
+
+test('cartas parecidas', async () => {
+  const { similares, comparar } = await import('../src/lib/similares.js'), F = J2; db.funcoes = F; const n = (nm, o) => similares(c(nm), o).filter((x) => !/^Card /.test(x.c.nome)).map((x) => x.c.nome), top = (nm, k, o) => n(nm, o).slice(0, k).sort();
+  assert.deepEqual(top("Night's Whisper", 2, { ident: 'BG' }), ['Ancient Craving', 'Sign in Blood']); assert.ok(!n("Night's Whisper", { ident: 'BG' }).includes('Divination')); assert.ok(top('Murder', 3).includes("Hero's Downfall")); assert.equal(n('Cultivate')[0], "Kodama's Reach"); assert.equal(n('Llanowar Elves')[0], 'Elvish Mystic'); assert.ok(top('Lightning Bolt', 2).includes('Shock')); assert.equal(n('Sol Ring')[0], 'Worn Powerstone');
+  let r = comparar(c('Divination'), c('Concentrate')); assert.ok(r.forte && !r.barata); assert.deepEqual([r.bom, r.ruim], [['compra 2→3'], ['+1 mana']]); r = comparar(c('Murder'), c('Doom Blade')); assert.ok(r.barata); assert.deepEqual(r.bom, ['−1 mana']); r = comparar(c('Lightning Bolt'), c('Shock')); assert.deepEqual(r.ruim, ['dano 3→2']); assert.ok(comparar(c('Murder'), c('Assassinate')).ruim.includes('mais lenta')); assert.deepEqual(comparar(c('Worn Powerstone'), c('Sol Ring')).bom, ['−2 mana']);
+  assert.ok(!n('Harmonize', { fora: [c('Concentrate').id], ident: 'GU' }).includes('Concentrate')); db.funcoes = null;
+});
+
+test('símbolo da coleção segue a impressão mostrada', () => {
+  const e = c('Shivan Dragon'); let p = M.impressao(e); assert.deepEqual([p.icone, p.rar], ['https://svgs.scryfall.io/sets/mh2.svg', 2]); M.idioma.geral = 'pt'; p = M.impressao(e); assert.deepEqual([p.icone, p.rar, p.nome, p.artista], ['https://svgs.scryfall.io/sets/dmu.svg', 0, 'Coleção Brasileira', 'Artista PT']); assert.equal(M.noScryfall(e), 'https://scryfall.com/card/ptb/9/pt'); assert.equal(M.impressao(c('Harmonize')).rar, 2); M.idioma.geral = 'en';
+});
+
+test('versão anterior, diferença, talvez e compras', () => {
+  const id = (n) => c(n).id, h = 3600e3, d = D.novoDeck({ cmd: [id('Meren of Clan Nel Toth')], cards: [[id('Forest'), 5], [id('Murder'), 1]], at: 1000 });
+  let o = D.comAnterior(d, { cards: [[id('Forest'), 6]] }, 1000 + h / 2); assert.equal(o.ant, undefined); o = D.comAnterior(d, { cards: [[id('Forest'), 6], [id('Harmonize'), 1]] }, 1000 + 2 * h); assert.deepEqual(o.ant.cards, d.cards); assert.equal(o.ant.em, 1000); assert.deepEqual(D.comAnterior(d, { note: 'x' }, 9 * h), { note: 'x' });
+  const n = { ...d, ...o }, f = D.diferenca(n, D.comoDeck(n, n.ant)); assert.deepEqual([f.soA.map((x) => [x.c.nome, x.q]), f.soB.map((x) => x.c.nome), f.iguais], [[['Harmonize', 1], ['Forest', 1]], ['Murder'], 6]);
+  const L = D.lerLista('1 Sol Ring\n\nMaybeboard\n1 Harmonize\n1 Divination [Maybeboard]'); assert.deepEqual(L.talvez, [id('Harmonize'), id('Divination')]); assert.equal(L.itens.length, 1); assert.deepEqual(D.lerLista(D.escreverLista({ ...d, talvez: L.talvez })).talvez, L.talvez);
+  const e = D.novoDeck({ cards: [[id('Murder'), 1], [id('Sol Ring'), 1]] }), k = D.compras([d, e], { [id('Sol Ring')]: 1 }); assert.deepEqual(k.l.map((x) => [x.c.nome, x.q]).sort(), [['Meren of Clan Nel Toth', 1], ['Murder', 2]]); assert.equal(k.usd, 4.5); assert.equal(D.compras([d, e], {}, true).l.find((x) => x.c === c('Murder')).q, 1);
+  const g = X.achatar({ ...X.vazio(), decks: [{ ...n, name: 'Raiz', talvez: L.talvez, chave: [id('Murder'), id('Meren of Clan Nel Toth')], metas: { T: 36 } }] }); assert.ok(X.iguais(X.deAbas(X.paraAbas(g)), g)); assert.deepEqual(X.achatar(X.montar(g)), g);
+});
+test('diagnóstico com a receita de Commander', async () => {
+  const G = await import('../src/lib/diagnostico.js'), p = (n) => G.papel(c(n), 'BG'), id = (n) => c(n).id;
+  assert.deepEqual(['Forest', 'Command Tower', 'Woodland Cemetery', 'Golgari Guildgate', 'Verdant Catacombs', 'Evolving Wilds', 'Overgrown Tomb', 'Llanowar Wastes', 'Bojuka Bog', "Rogue's Passage"].map(p), ['uma', 'duas', 'duas', 'duas', 'duas', 'duas', 'duas', 'duas', 'util', 'util']);
+  assert.deepEqual(['Woodland Cemetery', 'Golgari Guildgate', 'Overgrown Tomb', 'Bojuka Bog', 'Verdant Catacombs'].map((n) => G.virado(c(n))), [false, true, false, true, false]);
+  const d = D.novoDeck({ cmd: [id('Meren of Clan Nel Toth')], cards: [[id('Forest'), 10], [id('Swamp'), 10], [id('Bojuka Bog'), 1], [id('Command Tower'), 1], [id('Murder'), 1], [id('Damnation'), 1], [id('Sol Ring'), 1], [id('Harmonize'), 1]] }), r = G.diagnostico(d), v = (l, k) => l.find((x) => x.k === k && !x.sub);
+  assert.deepEqual(r.geral.slice(0, 5).map((x) => [x.k, x.n, x.meta]), [['T', 22, 38], ['A', 1, 12], ['C', 1, 12], ['R', 1, 12], ['L', 1, 6]]); assert.deepEqual(['uma', 'duas', 'util', 'virados'].map((k) => v(r.base, k).n), [20, 1, 1, 1]); assert.equal(v(r.base, 'virados').ruim, false); assert.equal(r.base.filter((x) => x.sub).reduce((n, x) => n + x.meta, 0), 20); assert.equal(r.base.find((x) => x.cor === 'B').peso, 63);
+  assert.deepEqual(G.linhaDo({ ...d, chave: [id('Murder'), id('Harmonize'), id('Shivan Dragon')] }, { tipo: 'K' }).cartas.map((x) => x.c.nome), ['Murder', 'Harmonize']); assert.equal(G.linhaDo(d, { tipo: 'K' }).n, 0);
+  assert.equal(G.diagnostico({ ...d, fmt: 'Oathbreaker' }), null); assert.equal(G.diagnostico({ ...d, metas: { T: 20 } }).geral[0].ruim, false); const s = G.sugestoes(d, { k: 'duas' }).map((x) => x.nome); assert.ok(s.includes('Overgrown Tomb') && !s.includes('Bayou') && !s.includes('Command Tower') && s.at(-1) === 'Golgari Guildgate'); assert.equal(G.sugestoes(d, { k: 'R' }, { [id("Hero's Downfall")]: 1 })[0].nome, "Hero's Downfall"); assert.deepEqual(G.sugestoes(d, { k: 'uma', cor: 'B' }).map((x) => x.nome), ['Swamp']);
+});
+
+test('esclarecimentos vêm em pedaços', () => { const b = c('Blood Artist'); assert.equal(b.nregras, 2); assert.equal(RG[b.id].length, 2); assert.equal(c('Murder').nregras, 0); });
+
+test('desfazer e refazer guardam três passos', () => {
+  const id = c('Sol Ring').id, d0 = { ...X.vazio(), decks: [D.novoDeck({ id: 'a', name: 'Raiz' })] }, poe = (d, q) => ({ ...d, decks: d.decks.map((k) => ({ ...k, cards: q ? [[id, q]] : [] })) }), E = [d0]; let h = { atras: [], frente: [] };
+  for (const q of [1, 2, 3, 4]) { const n = poe(E.at(-1), q); h = X.anotar(h, X.mudanca(E.at(-1), n)); E.push(n); } assert.equal(h.atras.length, 3);
+  let d = E.at(-1); while (h.atras.length) { d = X.aplicarMudanca(d, h.atras.pop().p, 0); } assert.deepEqual(d.decks[0].cards, [[id, 1]]);
+  // o que chegou do outro aparelho no meio do caminho continua lá
+  const p = X.mudanca(E[1], E[2]), veio = { ...E[2], own: { [id]: 7 } }, v = X.aplicarMudanca(veio, p, 0); assert.deepEqual([v.decks[0].cards, v.own], [[[id, 1]], { [id]: 7 }]); assert.deepEqual(X.aplicarMudanca(v, p, 1).decks[0].cards, [[id, 2]]);
+  h = X.anotar({ atras: [], frente: [] }, { 'n/x': [null, 'a'] }, 'n/x', 100); h = X.anotar(h, { 'n/x': ['a', 'ab'] }, 'n/x', 900); assert.deepEqual(h.atras.map((x) => x.p), [{ 'n/x': [null, 'ab'] }]); assert.equal(X.anotar(h, {}), h);
+});
+test('keywords: todas as das regras de 6/11/2026, sem repetir e com busca', async () => {
+  const P = await import('../src/lib/palavras.js'), n = (q, g) => P.procurar(q, g).map((x) => x.en), R702 = 'Deathtouch,Defender,Double strike,Enchant,Equip,First strike,Flash,Flying,Haste,Hexproof,Indestructible,Intimidate,Landwalk,Lifelink,Protection,Reach,Shroud,Trample,Vigilance,Ward,Banding,Rampage,Cumulative upkeep,Flanking,Phasing,Buyback,Shadow,Cycling,Echo,Horsemanship,Fading,Kicker,Flashback,Madness,Fear,Morph,Amplify,Provoke,Storm,Affinity,Entwine,Modular,Sunburst,Bushido,Soulshift,Splice,Offering,Ninjutsu,Epic,Convoke,Dredge,Transmute,Bloodthirst,Haunt,Replicate,Forecast,Graft,Recover,Ripple,Split second,Suspend,Vanishing,Absorb,Aura swap,Delve,Fortify,Frenzy,Gravestorm,Poisonous,Transfigure,Champion,Changeling,Evoke,Hideaway,Prowl,Reinforce,Conspire,Persist,Wither,Retrace,Devour,Exalted,Unearth,Cascade,Annihilator,Level up,Rebound,Umbra armor,Infect,Battle cry,Living weapon,Undying,Miracle,Soulbond,Overload,Scavenge,Unleash,Cipher,Evolve,Extort,Fuse,Bestow,Tribute,Dethrone,Hidden agenda,Outlast,Prowess,Dash,Exploit,Menace,Renown,Awaken,Devoid,Ingest,Myriad,Surge,Skulk,Emerge,Escalate,Melee,Crew,Fabricate,Partner,Undaunted,Improvise,Aftermath,Embalm,Eternalize,Afflict,Ascend,Assist,Jump-start,Mentor,Afterlife,Riot,Spectacle,Escape,Companion,Mutate,Encore,Boast,Foretell,Demonstrate,Daybound,Nightbound,Disturb,Decayed,Cleave,Training,Compleated,Reconfigure,Blitz,Casualty,Enlist,Read ahead,Ravenous,Squad,Space sculptor,Visit,Prototype,Living metal,More Than Meets the Eye,For Mirrodin!,Toxic,Backup,Bargain,Craft,Disguise,Solved,Plot,Saddle,Spree,Freerunning,Gift,Offspring,Impending,Exhaust,Max speed,Start your engines!,Harmonize,Mobilize,Job select,Tiered,Station,Warp,Infinity,Mayhem,Web-slinging,Firebending,Sneak,Increment,Paradigm,Power-up,Teamwork,Storied,Beam me up'.split(',');
+  assert.deepEqual(R702.filter((x) => P.palavra(x)?.g !== 'hab'), []); const k = P.PALAVRAS.map((x) => x.k); assert.equal(new Set(k).size, k.length, 'repetidas: ' + k.filter((x, i) => k.indexOf(x) !== i)); assert.ok(P.PALAVRAS.every((x) => x.def && x.def.length < 175), P.PALAVRAS.filter((x) => !x.def || x.def.length >= 175).map((x) => x.en).join()); assert.ok(P.comuns.every(Boolean));
+  assert.equal(n('fly')[0], 'Flying'); assert.equal(n('voar')[0], 'Flying'); assert.equal(n('impeto')[0], 'Haste'); assert.equal(n('ward')[0], 'Ward'); assert.ok(n('exilar').length > 5); assert.deepEqual(n('zzz'), []); assert.ok(n('', 'termo').includes('Treasure')); assert.equal(P.palavra('Forestwalk').en, 'Landwalk'); assert.equal(P.palavra('Basic landcycling').en, 'Cycling'); assert.equal(P.palavra('Hexproof from').en, 'Hexproof'); console.log('total', P.PALAVRAS.length);
+});
+
+test('Brawl oficial: 60 cartas do Standard', () => {
+  const id = (n) => c(n).id, d = D.novoDeck({ fmt: 'Brawl', cmd: [id('Garruk Wildspeaker')], cards: [[id('Forest'), 59]] }); assert.equal(D.TAMANHO.Brawl, 60); assert.deepEqual(D.avisos(d), []); assert.ok(M.podeLiderar(c('Garruk Wildspeaker'), 'Brawl'));
+  const x = { ...c('Sol Ring'), legal: 'lblnllllll' }; assert.deepEqual([M.legalEm(x, 'Brawl'), M.legalEm(x, 'brawl')], ['n', 'l']); assert.deepEqual([S.pecas(d, 1).vida, S.pecas(d, 3).vida, S.pecas(d).dano21, S.pecas({ ...d, fmt: 'Commander' }).dano21], [25, 30, false, true]);
+});
+
+test('proibida: só onde foi banida, e restrita à parte', () => {
+  const x = c('Sol Ring'); assert.deepEqual([M.proibidaEm(x), M.restritaEm(x)], [['Oathbreaker', 'Legacy'], ['Vintage']]); assert.deepEqual(['Commander', 'Oathbreaker', 'Brawl'].map((f) => M.naoVale(x, f)), [false, true, true]); assert.deepEqual(M.proibidaEm(c('Counterspell')), ['Commander']); assert.deepEqual(M.proibidaEm(c('Murder')), []); assert.equal(M.naoVale(c('Beast'), 'Brawl'), false);
+});

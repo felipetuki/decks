@@ -1,0 +1,4 @@
+node_modules
+dist
+public/dados
+.DS_Store
