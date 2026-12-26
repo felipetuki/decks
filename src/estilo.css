@@ -106,7 +106,7 @@ button.marca { opacity: 0; transition: opacity .12s; } .celula:hover button.marc
 .pega.celula, .pega.peca { background: color-mix(in srgb, var(--accent) 26%, var(--bg)); }
 .pega .carta, .pega button:active .carta { transform: scale(.86); border-radius: 4.75% / 3.4%; }
 .celula.previa, .peca.previa { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); } .previa .carta { opacity: .75; }
-.linha > button.marca { top: 0; height: 100%; width: 40px; } .linha:hover > button.toca, .linha:has(.fixa) > button.toca, .linha:has(.marca:focus-visible) > button.toca { padding-left: 42px !important; }
+.linha > button.marca { top: 0; height: 100%; width: 40px; } .app:not(.m) .linha:hover > button.toca, .linha:has(.fixa) > button.toca, .linha:has(.marca:focus-visible) > button.toca { padding-left: 42px !important; }
 
 /* movimento: curto, só opacidade e transform, e nada segura o toque */
 button, .bt { transition: background-color .12s, opacity .12s; }
