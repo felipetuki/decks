@@ -103,6 +103,7 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .bola { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #ededeb; background: rgba(11, 11, 12, .45); color: #0b0b0c; } .bola.on { background: var(--accent); border-color: var(--accent); color: var(--on); }
 .marca { position: absolute; left: 0; top: 0; width: 42px; height: 42px; display: grid; place-items: center; z-index: 1; }
 button.marca { opacity: 0; transition: opacity .12s; } .celula:hover button.marca, button.marca:focus-visible, button.marca.fixa { opacity: 1; }
+.aperta .carta { transform: scale(.94); }
 .pega.celula, .pega.peca { background: color-mix(in srgb, var(--accent) 26%, var(--bg)); }
 .pega .carta, .pega button:active .carta { transform: scale(.86); border-radius: 4.75% / 3.4%; }
 .celula.previa, .peca.previa { background: color-mix(in srgb, var(--accent) 14%, var(--bg)); } .previa .carta { opacity: .75; }

@@ -1,21 +1,26 @@
-// Toque longo em uma carta, no celular: abre um painel com as ações mais usadas, sem entrar na carta.
+// Gestos na carta, no celular: tocar abre; segurar e soltar mostra os atalhos; segurar mais seleciona, e arrastar em seguida pega várias.
 import { nome, maximo } from '../lib/cartas.js';
 import { carta, podeComandar } from '../lib/decks.js';
 import { guardada } from '../lib/dados.js';
 import { arrasta } from './Selecao.jsx';
 import { ArteCarta, Custo, Icone, Passo, Puxador } from './Pecas.jsx';
 
-const ESPERA = 420, FOLGA = 10;
+const ATALHO = 300, SELECAO = 650, FOLGA = 10;
 let dedo = null;
 // ao soltar o dedo, o navegador ainda manda um clique para o que estiver embaixo; este é ignorado
 const engole = (e) => { e.preventDefault(); e.stopPropagation(); livre(); };
 const livre = () => { removeEventListener('click', engole, true); removeEventListener('pointerdown', livre, true); };
-const solta = () => { if (dedo) clearTimeout(dedo.t); dedo = null; };
-// põe o toque longo em um botão de carta. Rolar ou arrastar cancela, e o toque que abriu o painel não abre a carta junto
+const prende = () => { addEventListener('click', engole, true); addEventListener('pointerdown', livre, true); };
+const solta = () => { if (dedo) { clearTimeout(dedo.t1); clearTimeout(dedo.t2); dedo.alvo.classList.remove('aperta'); } dedo = null; };
 export const segura = (a, c) => a.m ? {
-  onPointerDown: (e) => { const alvo = e.currentTarget; solta(); if (!e.isPrimary || e.button) return; dedo = { x: e.clientX, y: e.clientY, t: setTimeout(() => { dedo = null; addEventListener('click', engole, true); addEventListener('pointerdown', livre, true); navigator.vibrate?.(12); if (a.state.sel) arrasta(a, c.id, alvo); else a.abrir('atalhos', { c: c.id }); }, ESPERA) }; },
+  onPointerDown: (e) => {
+    solta(); if (!e.isPrimary || e.button) return; const alvo = e.currentTarget, sel = !!a.state.sel;
+    const pega = () => { solta(); prende(); navigator.vibrate?.(18); arrasta(a, c.id, alvo); };
+    dedo = { x: e.clientX, y: e.clientY, alvo, pronto: false, t1: sel ? 0 : setTimeout(() => { dedo.pronto = true; alvo.classList.add('aperta'); }, ATALHO), t2: setTimeout(pega, sel ? 400 : SELECAO) };
+  },
   onPointerMove: (e) => { if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > FOLGA) solta(); },
-  onPointerUp: solta, onPointerCancel: solta, onContextMenu: (e) => e.preventDefault()
+  onPointerUp: () => { const abre = dedo?.pronto; solta(); if (abre) { prende(); a.abrir('atalhos', { c: c.id }); } },
+  onPointerCancel: solta, onContextMenu: (e) => e.preventDefault()
 } : {};
 
 export function Atalhos({ a, j }) {

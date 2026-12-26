@@ -19,9 +19,9 @@ export const Bola = ({ on }) => <span aria-hidden="true" class={`bola ${on ? 'on
 export const BotaoBola = ({ a, c, on }) => <button class={`marca sem ${a.state.sel ? 'fixa' : ''}`} role="checkbox" aria-checked={on} aria-label={'Selecionar ' + nome(c)} onClick={(e) => { e.stopPropagation(); a.marca(c.id, e.shiftKey); }}><Bola on={on} /></button>;
 export const naCelula = (a, c) => a.m ? {} : { onMouseEnter: (e) => a.state.sel && espia(a, c.id, e.shiftKey), onMouseDown: (e) => e.shiftKey && e.preventDefault() };
 
-// no celular, já selecionando: segurar e arrastar pega um intervalo, e a lista rola sozinha perto das bordas
+// no celular: segurar seleciona a carta, e arrastar em seguida pega um intervalo, e a lista rola sozinha perto das bordas
 export function arrasta(a, id, alvo) {
-  const base = a.state.sel.ids, rol = alvo.closest('.rol'); let p = null, ult = '', q = 0;
+  if (!a.state.sel) history.pushState({ n: 0, sel: true }, ''); const base = a.state.sel?.ids || [], rol = alvo.closest('.rol'); let p = null, ult = '', q = 0;
   const pega = () => { const e = p && document.elementFromPoint(p.x, p.y)?.closest?.('[data-c]'); if (e && e.dataset.c !== ult) { ult = e.dataset.c; a.setState({ sel: { ids: [...new Set([...base, ...entre(id, ult)])], anc: id } }); } };
   const passo = () => { if (p && rol) { const r = rol.getBoundingClientRect(), v = p.y < r.top + 70 ? p.y - r.top - 70 : p.y > r.bottom - 130 ? p.y - r.bottom + 130 : 0; if (v) { rol.scrollTop += Math.max(-14, Math.min(14, v / 5)); pega(); } } q = requestAnimationFrame(passo); };
   const anda = (e) => { if (e.cancelable) e.preventDefault(); const t = e.touches[0]; p = { x: t.clientX, y: t.clientY }; pega(); }, fim = () => { cancelAnimationFrame(q); removeEventListener('touchmove', anda); removeEventListener('touchend', fim); removeEventListener('touchcancel', fim); };

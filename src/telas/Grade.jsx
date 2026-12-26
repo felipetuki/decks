@@ -26,5 +26,5 @@ export function Celula({ a, c, q = 0, modo, onde }) {
   </div>;
 }
 // ensina o toque longo uma vez só
-function useDica(a, on) { useEffect(() => { if (!on || !a.m || a.state.pref.segura) return; const t = setTimeout(() => { if (a.state.toast || a.state.sel || a.state.janelas.length) return; a.setPref({ segura: 1 }); a.dizer('Segure uma carta para ver atalhos', null, 'info'); }, 2500); return () => clearTimeout(t); }, [on]); }
+function useDica(a, on) { useEffect(() => { if (!on || !a.m || a.state.pref.gestos) return; const t = setTimeout(() => { if (a.state.toast || a.state.sel || a.state.janelas.length) return; a.setPref({ gestos: 1 }); a.dizer('Segure e solte: atalhos. Segure mais: selecionar', null, 'info'); }, 2500); return () => clearTimeout(t); }, [on]); }
 export const Grade = ({ a, itens, modo, onde, mais, children }) => { useDica(a, itens.length > 0 && modo !== 'marcar'); return <><div class={`g ${a.m ? 'mural' : ''}`} style={`grid-template-columns:repeat(var(--cols),minmax(0,1fr))`}>{itens.map(({ c, q }) => <Celula key={c.id} a={a} c={c} q={q} modo={modo} onde={onde && onde(c)} />)}{children}</div>{mais && <Fim fn={mais} k={itens.length} />}</>; };
