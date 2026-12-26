@@ -80,7 +80,7 @@ export function Arte({ a, j }) {
 // nome e dois botões: coleção comum ou lista de compras
 export function NovaColecao({ a, id, compra, p = 20 }) {
   const [q, setQ] = useState(''), tem = !!q.trim(), cria = (x) => { if (tem) { a.novaLista(q, id, x); setQ(''); } }, B = (x, i, r) => <button type="button" class={`cen x0 ll ${tem && !!compra === x ? 'prin' : ''}`} style="width:52px;height:48px" disabled={!tem} aria-label={r} title={r} onClick={() => cria(x)}><Icone i={i} t={18} /></button>;
-  return <form class="f x0 x1" onSubmit={(e) => { e.preventDefault(); cria(!!compra); }}><input class="x1" style={`height:48px;padding:0 ${p}px`} value={q} maxLength={60} placeholder="Nova coleção" aria-label="Nome da nova coleção" autocomplete="off" onInput={(e) => setQ(e.target.value)} />{B(false, 'salvar', 'Criar coleção')}{B(true, 'carrinho', 'Criar lista de compras')}</form>;
+  return <form class="f x0" style="width:100%" onSubmit={(e) => { e.preventDefault(); cria(!!compra); }}><input class="x1" style={`height:48px;padding:0 ${p}px`} value={q} maxLength={60} placeholder="Nova coleção" aria-label="Nome da nova coleção" autocomplete="off" onInput={(e) => setQ(e.target.value)} />{B(false, 'salvar', 'Criar coleção')}{B(true, 'carrinho', 'Criar lista de compras')}</form>;
 }
 // onde salvar a carta: marca e desmarca na hora, e cria coleção ali mesmo
 export function Guardar({ a, j }) {
