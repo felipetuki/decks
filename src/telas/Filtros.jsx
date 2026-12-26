@@ -1,8 +1,15 @@
-import { CORES, RAR } from '../lib/tema.js';
+import { useRef } from 'preact/hooks';
+import { CORES, RAR, LADO } from '../lib/tema.js';
 import { RARIDADES, semAcento, simbolo } from '../lib/cartas.js';
 import { Busca, Caixinha, Rotulo } from './Pecas.jsx';
 
 const Seg = ({ lista, v, flip, col, h = 42 }) => <div class="g lt" style={`grid-template-columns:repeat(${col},minmax(0,1fr))`}>{lista.map(([k, n, ic]) => <button key={k} class={`cel f p13 ${v.includes(k) ? 'sel' : ''}`} style={`height:${h}px;justify-content:center;gap:8px`} aria-pressed={v.includes(k)} onClick={() => flip(k)}>{ic}{n}</button>)}</div>;
+// puxador que muda a largura da aba. Dois cliques voltam ao tamanho normal
+export function Alca({ a }) {
+  const v = useRef(null), poe = (n) => a.setPref({ lado: Math.max(LADO[0], Math.min(LADO[1], n)) }), solta = () => { if (v.current === null) return; const n = v.current; v.current = null; poe(n); };
+  return <div class="alca" role="separator" aria-orientation="vertical" aria-label="Largura dos filtros" title="Arraste" tabIndex={0} aria-valuemin={LADO[0]} aria-valuemax={LADO[1]} aria-valuenow={a.lado} onDblClick={() => poe(LADO[2])} onPointerDown={(e) => { if (e.button) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); v.current = a.lado; }}
+    onPointerMove={(e) => { if (v.current === null) return; v.current = Math.round(Math.max(LADO[0], Math.min(LADO[1], a.larg * .45, e.clientX / a.z))); e.currentTarget.closest('.app').style.setProperty('--lado', v.current + 'px'); }} onPointerUp={solta} onPointerCancel={solta} onKeyDown={(e) => { const d = { ArrowLeft: -16, ArrowRight: 16 }[e.key]; if (d) { e.preventDefault(); poe(a.lado + d); } }} />;
+}
 export function Filtros({ a }) {
   const F = a.state.F, n = a.nFiltros(), flip = (k) => (v) => a.flipF(k, v);
   return <><div class="f" style="height:64px;padding:0 20px;gap:12px"><h2 class="T" style="font-size:36px">Filtros</h2>{n > 0 && <><strong style="color:var(--sel)">{n}</strong><button class="sem" style="margin-left:auto;height:44px;text-decoration:underline" onClick={() => a.limparF()}>Limpar</button></>}</div>

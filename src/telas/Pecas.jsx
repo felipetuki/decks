@@ -46,7 +46,7 @@ export function Busca({ rot, i, q, set, aberto, abrir, h = 'var(--row)', aria, c
 export const Bandeira = ({ l, w = 26 }) => l === 'en'
   ? <svg width={w} height={w * .7} viewBox="0 0 30 21" aria-hidden="true"><path fill="#fff" d="M0 0h30v21H0z" /><path stroke="#c23b3b" stroke-width="1.62" d="M0 .8h30M0 4h30M0 7.300h30M0 10.500h30M0 13.700h30M0 17h30M0 20.200h30" /><path fill="#33407a" d="M0 0h13v11.300H0z" /><path stroke="#fff" stroke-width="1.100" stroke-linecap="round" stroke-dasharray="0 3" d="M2 2.500h10M3.500 5.600h8M2 8.800h10" /></svg>
   : <svg width={w} height={w * .7} viewBox="0 0 30 21" aria-hidden="true"><path fill="#2f8f4e" d="M0 0h30v21H0z" /><path fill="#f2cf3b" d="M15 2.500 27 10.500 15 18.500 3 10.500z" /><circle cx="15" cy="10.500" r="4.200" fill="#2d4a8f" /><path d="M11 9.700c3-.8 6 0 8 2" stroke="#fff" fill="none" /></svg>;
-export const Idiomas = ({ v, set, h = 56 }) => <div role="group" aria-label="Idioma das cartas" class="f x0">{['en', 'pt'].map((l) => <button key={l} class={`cen ll ${v === l ? 'liga' : ''}`} style={`height:${h}px;padding:0 14px`} aria-pressed={v === l} aria-label={l === 'en' ? 'Cartas em inglês' : 'Cartas em português'} onClick={() => set(l)}><Bandeira l={l} /></button>)}</div>;
+export const Idiomas = ({ v, set, h = 56, p = 14 }) => <div role="group" aria-label="Idioma das cartas" class="f x0">{['en', 'pt'].map((l) => <button key={l} class={`cen ll ${v === l ? 'liga' : ''}`} style={`height:${h}px;padding:0 ${p}px`} aria-pressed={v === l} aria-label={l === 'en' ? 'Cartas em inglês' : 'Cartas em português'} onClick={() => set(l)}><Bandeira l={l} /></button>)}</div>;
 
 export function Janela({ a, titulo, rot, children, pe, larg = 640, alt = 860, m, topo, semCab, z = 5 }) {
   const ref = useRef(); useEffect(() => { const antes = document.activeElement; ref.current?.focus({ preventScroll: true }); return () => antes?.isConnected && antes.focus?.({ preventScroll: true }); }, []);
@@ -57,4 +57,8 @@ export function Janela({ a, titulo, rot, children, pe, larg = 640, alt = 860, m,
 }
 // avisa quando o fim da lista aparece na tela, para trazer mais cartas
 export function Fim({ fn, k }) { const r = useRef(); useEffect(() => { const o = new IntersectionObserver((e) => e[0].isIntersecting && fn(), { rootMargin: '900px' }); o.observe(r.current); return () => o.disconnect(); }, [k]); return <div ref={r} style="height:1px" />; }
+// posição de um elemento nas medidas da tela, com qualquer tamanho de texto
+export function caixa(el) { const A = el.closest('.app'), q = A.getBoundingClientRect(), k = q.width / A.clientWidth || 1, r = el.getBoundingClientRect(); return { x: (r.left - q.left) / k, y: (r.top - q.top) / k, w: r.width / k, h: r.height / k, W: A.clientWidth, H: A.clientHeight }; }
 export { lingua };
+// letra das buscas grandes, igual em Decks e Keywords
+export const letraBusca = (m, t) => `font-family:'League Gothic',Impact,sans-serif;text-transform:uppercase;font-size:${m ? (t > 11 ? 44 : 76) : t > 22 ? 84 : 148}px`;

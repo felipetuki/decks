@@ -37,4 +37,8 @@ export const DENSIDADE = {
 export const RAR = ['#1a1718', '#9fb0ba', '#cfae5e', '#e8642c', '#9a6fb0'];
 // quantas colunas de cartas cabem bem em cada tamanho de tela: [mínimo, máximo, começo]
 export const COLUNAS = { cel: [1, 4, 2], tab: [2, 6, 4], pc: [3, 8, 6] };
+// tamanhos do texto, em porcento
+export const TEXTO = [85, 92, 100, 110, 120, 130];
+// aba de filtros: menor, maior e começo
+export const LADO = [220, 520, 288];
 export const tela = (larg) => larg < 600 ? 'cel' : larg < 1000 ? 'tab' : 'pc';

@@ -111,3 +111,10 @@ test('nome de carta ganha do nome de uma face; parecidas respeitam o alvo', asyn
   assert.equal(n[0], 'Rasga'); assert.ok(!n.includes('Enferruja') || n.indexOf('Enferruja') > n.indexOf('Derruba')); assert.deepEqual(r.find((x) => x.c.nome === 'Derruba').ruim, ['alvo restrito']); assert.ok(!r.find((x) => x.c.nome === 'Vezes')?.barata);
   Object.assign(db, antes);
 });
+test('coleções de salvas vão e voltam da planilha', () => {
+  const s = c('Sol Ring').id, h = c('Harmonize').id, d = { ...X.vazio(), saved: [s, h], listas: [{ id: 'abc', name: 'Trocas' }, { id: 'abd', name: 'Vazia' }], naLista: { compras: [h], abc: [h, s] } };
+  const v = X.montar(X.deAbas(X.paraAbas(X.achatar(d)))); assert.deepEqual([v.saved, v.listas, v.naLista], [d.saved, d.listas, d.naLista]);
+  assert.deepEqual(X.montar(X.deAbas({ Salvas: [['Carta', 'Ordem', 'id_carta'], ['Sol Ring', '1', s]] })).saved, [s]);
+  const m = X.montar(X.deAbas({ Salvas: [['Carta', 'Lista'], ['Sol Ring', 'compras'], ['Harmonize', 'Minha lista']] })); assert.deepEqual([m.naLista.compras, m.listas[0].name], [[s], 'Minha lista']);
+  assert.deepEqual(D.compras([], {}, false, [s]).l.map((x) => [x.c.id, x.q]), [[s, 1]]);
+});

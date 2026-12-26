@@ -73,9 +73,11 @@ export function diferenca(a, b) {
 }
 
 // ---- o que falta comprar. dividindo = a mesma carta física passeia entre os decks
-export function compras(decks, tenho, dividindo) {
+// "avulsas" são as que a pessoa pôs na lista de compras: valem 1, mesmo que nenhum deck precise
+export function compras(decks, tenho, dividindo, avulsas = []) {
   const m = new Map();
   decks.forEach((d) => itens(d).forEach(({ c, q }) => { if (c.ficha || (c.basico && tenho[c.id] === undefined)) return; const x = m.get(c.id) || { c, precisa: 0, em: [] }; x.precisa = dividindo ? Math.max(x.precisa, q) : x.precisa + q; x.em.push(d); m.set(c.id, x); }));
   const l = [...m.values()].map((x) => ({ ...x, q: x.precisa - (tenho[x.c.id] || 0) })).filter((x) => x.q > 0).sort((a, b) => (b.c.usd || 0) - (a.c.usd || 0) || nome(a.c).localeCompare(nome(b.c)));
+  avulsas.forEach((id) => { const c = carta(id), x = l.find((y) => y.c.id === id); if (x) x.lista = true; else if (c) l.push({ c, q: 1, precisa: (tenho[id] || 0) + 1, em: [], lista: true }); }); l.sort((a, b) => (b.c.usd || 0) - (a.c.usd || 0) || nome(a.c).localeCompare(nome(b.c)));
   return { l, n: l.reduce((s, x) => s + x.q, 0), usd: l.reduce((s, x) => s + x.q * (x.c.usd || 0), 0), sem: l.filter((x) => !x.c.usd).length };
 }
