@@ -8,8 +8,8 @@ export const CHAVEPT = { Flying: 'Voar', Trample: 'Atropelar', Haste: 'Ímpeto',
 export const semAcento = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'");
 
 export const db = { todas: [], porId: new Map(), porNome: new Map(), arte: null, funcoes: null, sub: {}, info: null, pronto: false };
-export const idioma = { geral: 'en', carta: {} };
-export const lingua = (c) => (idioma.carta[c.id] || idioma.geral) === 'pt' && c.pt ? 'pt' : 'en';
+export const idioma = { geral: 'en' };
+export const lingua = (c) => idioma.geral === 'pt' && c.pt ? 'pt' : 'en';
 
 function abre(r, i, p) {
   const c = { i, id: r.o, img: r.i, ver: r.v, nome: r.n, custo: r.m, mv: r.c, tipo: r.t, texto: r.x, pow: r.p, tou: r.h, loy: r.l, def: r.d, cores: r.C || '', ident: r.I || '', gera: r.P || '', chaves: r.k || [], rar: r.r, artista: r.a, set: r.s, setNome: r.N, num: r.u, data: r.D, legal: r.L, rank: r.e || 1e6, gc: !!r.g, reservada: !!r.w, usd: r['$'], eur: r['€'], tix: r['x$'], faces: r.f, verso: !!r.b, fichas: r.T || [], ficha: !!r.K, fun: r.R, funs: r.M || r.R, nregras: r.q || 0 };
@@ -58,7 +58,7 @@ export const tipoPt = (t) => TIPOPT[t] || t;
 const EXT = { png: 'png', grid: 'webp', display: 'webp', art: 'webp' };
 export const endereco = (i, v, tam = 'grid', lado = 'front') => `https://cards.scryfall.io/${tam}/${lado}/${i[0]}/${i[1]}/${i}.${EXT[tam] || 'jpg'}${v ? '?' + v : ''}`;
 export const imagem = (c, tam = 'grid', lado = 'front') => { if (!c.img) return ''; const l = lingua(c) === 'pt' && c.pt.img; return endereco(l ? c.pt.img : c.img, l ? c.pt.ver : c.ver, tam, lado); };
-export const semImagemPt = (c) => (idioma.carta[c.id] || idioma.geral) === 'pt' && !(c.pt && c.pt.img);
+export const semImagemPt = (c) => idioma.geral === 'pt' && !(c.pt && c.pt.img);
 export const simbolo = (k) => `https://svgs.scryfall.io/card-symbols/${encodeURIComponent(k.replace(/\//g, ''))}.svg`;
 export const pecas = (t) => String(t || '').split(/(\{[^}]+\})/).filter(Boolean).map((x) => { const k = x[0] === '{' ? x.slice(1, -1) : ''; return { pip: !!k, txt: !k, k, t: x, src: k ? simbolo(k) : '', name: k }; });
 export const custo = (c) => pecas((c.custo || '').split(' // ')[0]).filter((x) => x.pip);

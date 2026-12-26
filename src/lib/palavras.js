@@ -1,6 +1,7 @@
 // Keywords do Magic explicadas em uma frase, conferidas com as Regras Abrangentes de 6 de novembro de 2026.
 // Cada linha: nome em inglês | nome em português, quando existe um conhecido | o que faz
 import { semAcento } from './cartas.js';
+import { EM_INGLES } from './palavras-en.js';
 
 const HABILIDADES = `
 Flying|Voar|Só pode ser bloqueada por criaturas com voar ou alcance.
@@ -356,16 +357,21 @@ Dies|Morrer|Quando uma criatura vai do campo para o cemitério.
 Enters|Entrar|Quando o permanente chega ao campo de batalha, não importa como.`;
 
 const COMUNS = ['Flying', 'Reach', 'Trample', 'Haste', 'Vigilance', 'Deathtouch', 'Lifelink', 'First strike', 'Double strike', 'Menace', 'Hexproof', 'Ward', 'Indestructible', 'Protection', 'Defender', 'Flash', 'Prowess', 'Equip', 'Enchant', 'Scry', 'Surveil', 'Mill', 'Fight', 'Goad', 'Proliferate'];
-const le = (t, g) => t.trim().split('\n').map((l) => { const [en, pt, def] = l.split('|'); return { en, pt, def, g, b: semAcento(en + ' ' + pt), k: semAcento(en), p: semAcento(pt), d: semAcento(def) }; });
+const ING = new Map(EM_INGLES.trim().split('\n').map((l) => l.split('|')));
+const le = (t, g) => t.trim().split('\n').map((l) => { const [en, pt, def] = l.split('|'); const def_en = ING.get(en) || def; return { en, pt, def, def_en, g, b: semAcento(en + ' ' + pt), k: semAcento(en), p: semAcento(pt), d: semAcento(def + ' ' + def_en) }; });
 export const PALAVRAS = [...le(HABILIDADES, 'hab'), ...le(ACOES, 'acao'), ...le(EFEITOS, 'efeito'), ...le(TERMOS, 'termo')].sort((a, b) => a.k.localeCompare(b.k));
 export const GRUPOS_P = [['', 'Tudo'], ['hab', 'Habilidades'], ['acao', 'Ações'], ['efeito', 'Condições'], ['termo', 'Termos']];
+// nome e explicação no idioma da bandeira; o outro nome vem ao lado, quando existe
+export const nomeDe = (x, l) => l === 'pt' && x.pt ? x.pt : x.en;
+export const outroNome = (x, l) => { const o = l === 'pt' ? x.en : x.pt; return x.pt && semAcento(x.pt) !== x.k ? o : ''; };
+export const explica = (x, l) => l === 'pt' ? x.def : x.def_en;
 const mapa = new Map(PALAVRAS.map((x) => [x.k, x]));
 export const comuns = COMUNS.map((n) => mapa.get(semAcento(n)));
 const ANDAR = /^(plains|island|swamp|mountain|forest|desert|legendary land|nonbasic land)walk$/;
 export const palavra = (n) => { const k = semAcento(n); return mapa.get(k) || (ANDAR.test(k) ? mapa.get('landwalk') : / cycling$|cycling$/.test(k) ? mapa.get('cycling') : /^hexproof from/.test(k) ? mapa.get('hexproof') : /^protection from/.test(k) ? mapa.get('protection') : /^partner with/.test(k) ? mapa.get('partner with') : undefined); };
 // nome igual vem antes, depois começo, depois meio, e por último o texto da explicação
-export function procurar(q, g = '') {
-  const n = semAcento(q).trim(), raiz = n.length > 4 ? n.replace(/(ar|er|ir)$/, '') : n, l = g ? PALAVRAS.filter((x) => x.g === g) : PALAVRAS; if (!n) return l;
+export function procurar(q, g = '', lg = 'en') {
+  const n = semAcento(q).trim(), raiz = n.length > 4 ? n.replace(/(ar|er|ir)$/, '') : n, l = g ? PALAVRAS.filter((x) => x.g === g) : PALAVRAS; if (!n) return lg === 'pt' ? l.slice().sort((a, b) => nomeDe(a, lg).localeCompare(nomeDe(b, lg), 'pt')) : l;
   const nota = (x) => [x.k, x.p].includes(n) ? 0 : x.k.startsWith(n) || (x.p && x.p.startsWith(n)) ? 1 : (' ' + x.b).includes(' ' + n) ? 2 : x.b.includes(n) ? 3 : n.length > 2 && (' ' + x.d).includes(' ' + raiz) ? 4 : 9;
   return l.map((x) => [nota(x), x]).filter((x) => x[0] < 9).sort((a, b) => a[0] - b[0] || comuns.includes(b[1]) - comuns.includes(a[1]) || a[1].k.localeCompare(b[1].k)).map((x) => x[1]);
 }

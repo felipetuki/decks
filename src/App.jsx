@@ -34,7 +34,7 @@ const sem = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
 
 export class App extends Component {
   constructor() {
-    super(); const pref = { tema: 'noite', dens: 'conf', lingua: 'en', cartas: {}, cortes: {}, ...lerPref() }; idioma.geral = pref.lingua; idioma.carta = pref.cartas;
+    super(); const pref = { tema: 'noite', dens: 'conf', lingua: 'en', cortes: {}, ...lerPref() }; idioma.geral = pref.lingua;
     this.state = { pronto: false, falha: '', dados: lerDados(), pref, larg: innerWidth, janelas: [], F: F0(), fq: {}, aberto: '', search: '', searchD: '', qq: '', qqD: '', subs: [], sug: false, ajuda: false, dk: '', dkD: '', dkA: false, exQ: '', exA: false, marcar: false, rolou: false, lim: 60, abre: {}, mata: null, toast: null, nuvem: {}, vz: 0, vh: 0, sim: { hs: 5, mull: 0, gs: 3, opp: 3, forca: 1, turno: 7 }, ...this.lerRota() };
     this.guarda = {}; this.hist = lerHistorico(); this.ligado = !!conexao();
   }
@@ -99,8 +99,8 @@ export class App extends Component {
   backup() { salvarArquivo(new Blob([JSON.stringify(this.state.dados)], { type: 'application/json' }), 'decks backup.json'); this.dizer('Salvo'); }
   restaurar(t) { try { const x = JSON.parse(t); if (!Array.isArray(x.decks)) throw 0; const antes = this.state.dados, novo = montar(achatar({ ...vazio(), ...x })); this.mexe((d) => Object.assign(d, novo)); this.ir(''); this.dizer('Restaurado', () => this.mexe((d) => Object.assign(d, antes))); } catch { this.erro('Este arquivo não é um backup'); } }
   setPref(o) { const pref = { ...this.state.pref, ...o }; gravarPref(pref); this.setState({ pref }); }
-  setIdioma(l) { idioma.geral = l; idioma.carta = {}; this.setPref({ lingua: l, cartas: {} }); }
-  idiomaCarta(id, l) { const cartas = { ...idioma.carta }; if (l === idioma.geral) delete cartas[id]; else cartas[id] = l; idioma.carta = cartas; this.setPref({ cartas }); }
+  // um idioma só, em qualquer tela ou janela
+  setIdioma(l) { idioma.geral = l; this.setPref({ lingua: l }); }
 
   deck(id = this.state.d) { return this.state.dados.decks.find((x) => x.id === id); }
   mudaDeck(id, o) { this.mexe((d) => { d.decks = d.decks.map((x) => x.id === id ? { ...x, ...comAnterior(x, o) } : x); }, 'note' in o && !('name' in o) ? 'nota/' + id : 'metas' in o ? 'metas/' + id : null); }

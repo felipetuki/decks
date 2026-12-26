@@ -119,3 +119,8 @@ test('coleções de salvas vão e voltam da planilha', () => {
   const m = X.montar(X.deAbas({ Salvas: [['Carta', 'Lista'], ['Sol Ring', 'compras'], ['Harmonize', 'Minha lista']] })); assert.deepEqual([m.naLista.compras, m.listas[0].name], [[s], 'Minha lista']);
   assert.deepEqual(D.compras([D.novoDeck({ cards: [[s, 1], [h, 1]] })], { [h]: 1 }).l.map((x) => [x.c.id, x.q]), [[s, 1]]);
 });
+test('toda keyword tem explicação nos dois idiomas', async () => {
+  const P = await import('../src/lib/palavras.js'), { EM_INGLES } = await import('../src/lib/palavras-en.js'), en = EM_INGLES.trim().split('\n').map((l) => l.split('|'));
+  assert.deepEqual(P.PALAVRAS.filter((x) => !en.some((y) => y[0] === x.en)).map((x) => x.en), []); assert.equal(en.length, P.PALAVRAS.length); assert.ok(en.every((y) => y.length === 2 && y[1].length > 8));
+  const f = P.palavra('Flying'); assert.match(P.explica(f, 'en'), /^Can be blocked/); assert.match(P.explica(f, 'pt'), /^Só pode/); assert.equal(P.nomeDe(f, 'pt'), 'Voar'); assert.ok(P.procurar('graveyard').length > 20 && P.procurar('cemitério').length > 20);
+});

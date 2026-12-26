@@ -47,7 +47,7 @@ npm test
 
 ## Bom saber
 
-- **Keywords**: as explicações ficam em `src/lib/palavras.js`, uma por linha. Quando sair uma keyword nova, basta acrescentar uma linha.
+- **Keywords**: as explicações ficam em `src/lib/palavras.js` (português) e `src/lib/palavras-en.js` (inglês), uma por linha. Quando sair uma keyword nova, basta acrescentar uma linha em cada.
 - **Diagnóstico** vale só para Commander. As metas ficam em `src/lib/diagnostico.js` e podem ser ajustadas em cada deck. Uma carta pode contar em mais de uma função. **Cartas-chave** são as que você mesmo marca na janela da carta.
 - **Comparar** guarda uma única versão anterior por deck: ela é tirada quando você volta a mexer depois de uma hora parado, ao substituir a lista inteira ou quando você toca em **Guardar agora**.
 - **Coleções**: o marcador de cada carta abre a escolha. **Compras** e **Salvas** existem sempre; as outras são suas. Dá para criar várias listas de compras: cada uma soma os preços, aceita quantidades, puxa o que falta em cada deck e, ao marcar **Comprei**, passa a carta para o inventário. Na planilha, tudo fica na aba Salvas.
