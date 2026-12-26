@@ -125,3 +125,7 @@ button:active:not(:disabled, .fundo, .sem) { opacity: .6; transition-duration: 0
 @keyframes cresce { from { transform: scaleY(0); } }
 @keyframes estica { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .entra, .fundo, [role=dialog], .m [role=dialog], .cai, .m .cai, .cresce, .corre { animation: none; } button, .bt, .carta, .carta img, .cresce, .nota { transition: none; } }
+
+/* carta ampliada */
+.amplia { position: absolute; inset: 0; z-index: 6; outline: 0; background: rgba(5, 5, 6, .94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; cursor: zoom-out; }
+.amplia > div { position: relative; } .amplia .nitida { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4.75% / 3.4%; opacity: 0; transition: opacity .18s; } .amplia .nitida.ve { opacity: 1; }

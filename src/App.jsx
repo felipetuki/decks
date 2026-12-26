@@ -17,7 +17,7 @@ import { Deck, custoK, Cab } from './telas/Deck.jsx';
 import { Filtros, Alca } from './telas/Filtros.jsx';
 import { Exibir, Pilha, BotaoExibir } from './telas/Exibir.jsx';
 import { comparador, VIS } from './lib/ordem.js';
-import { Detalhe } from './telas/Detalhe.jsx';
+import { Detalhe, Ampliada } from './telas/Detalhe.jsx';
 import { Novo, Importar, Lista, Compartilhar, Adicionar, Arte, Ajustes, Gaveta, Guardar } from './telas/Janelas.jsx';
 import { Salvas } from './telas/Salvas.jsx';
 import { Palavras } from './telas/Palavras.jsx';
@@ -29,7 +29,7 @@ import { Similares } from './telas/Similares.jsx';
 import { Botao, caixa } from './telas/Pecas.jsx';
 
 const F0 = () => ({ diag: null, cor: [], custo: [], rar: [], inv: [], marca: [], sel: { tipo: [], sub: [], fun: [], tags: [], chave: [], set: [], arte: [] } });
-const JAN = { ver: Detalhe, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar, atalhos: Atalhos, varias: Varias };
+const JAN = { ver: Detalhe, ampliada: Ampliada, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar, atalhos: Atalhos, varias: Varias };
 const VIEWS = ['cartas', 'graficos', 'simulacao', 'notas'];
 const id0 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const sem = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
