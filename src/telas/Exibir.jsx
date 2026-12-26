@@ -7,13 +7,15 @@ import { tela, COLUNAS } from '../lib/tema.js';
 import { Opcoes, Rotulo, Icone, Custo, Tarja, Fim, BotIcone, Puxador } from './Pecas.jsx';
 import { Grade } from './Grade.jsx';
 import { segura } from './Atalhos.jsx';
+import { Bola, BotaoBola, naCelula } from './Selecao.jsx';
 import { Cab } from './Deck.jsx';
 import { Marcha } from './Janelas.jsx';
 
 const Linha = ({ a, c, q, modo, onde }) => {
   const D = a.state.dados, d = modo ? a.deck() : null, tem = D.own[c.id], falta = !c.ficha && tem !== undefined && q && tem < q ? q - tem : 0, ruim = d ? naoVale(c, d.fmt) : proibidaEm(c).some((f) => DO_SITE.includes(f)), lider = d && d.cmd.includes(c.id);
-  return <button class="toca f lr lb" style="position:relative;width:100%;min-width:0;min-height:42px;padding:4px 10px;gap:8px;text-align:left" title={onde || undefined} {...segura(a, c)} onClick={() => a.ver(c)}><Tarja c={c} />{q > 1 && <strong class="x0 p13">{q}</strong>}<span class="el x1 p13" style={ruim ? 'color:var(--proibida)' : lider ? 'font-weight:700' : ''}>{nome(c)}{ruim && <span class="oculto">, proibida</span>}</span>
-    {d && d.chave?.includes(c.id) && <span role="img" aria-label="Carta-chave" class="g x0 ac"><Icone i="chave" t={13} /></span>}{guardada(D, c.id) && <span role="img" aria-label="Salva" class="g x0 mut"><Icone i="salvar" t={12} /></span>}{falta > 0 && <span class="ac p12 x0" aria-label={'Faltam ' + falta}>−{falta}</span>}<Custo c={c} t={14} /></button>;
+  const S = a.state.sel, on = !!S && S.ids.includes(c.id);
+  return <div class={`celula linha ${on ? 'pega' : ''}`} data-c={c.id} style="position:relative;min-width:0" {...naCelula(a, c)}><button class="toca f lr lb" aria-pressed={S ? on : undefined} style="position:relative;width:100%;min-width:0;min-height:42px;padding:4px 10px;gap:8px;text-align:left" title={onde || undefined} {...segura(a, c)} onClick={(e) => S || e.shiftKey ? a.marca(c.id, e.shiftKey) : a.ver(c)}><Tarja c={c} />{a.m && S && <Bola on={on} />}{q > 1 && <strong class="x0 p13">{q}</strong>}<span class="el x1 p13" style={ruim ? 'color:var(--proibida)' : lider ? 'font-weight:700' : ''}>{nome(c)}{ruim && <span class="oculto">, proibida</span>}</span>
+    {d && d.chave?.includes(c.id) && <span role="img" aria-label="Carta-chave" class="g x0 ac"><Icone i="chave" t={13} /></span>}{guardada(D, c.id) && <span role="img" aria-label="Salva" class="g x0 mut"><Icone i="salvar" t={12} /></span>}{falta > 0 && <span class="ac p12 x0" aria-label={'Faltam ' + falta}>−{falta}</span>}<Custo c={c} t={14} /></button>{!a.m && <BotaoBola a={a} c={c} on={on} />}</div>;
 };
 // cartas ou nomes, conforme a escolha
 export function Itens({ a, itens, modo, onde, mais }) {
@@ -21,12 +23,14 @@ export function Itens({ a, itens, modo, onde, mais }) {
   return <><div class="g" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))">{itens.map(({ c, q }) => <Linha key={c.id} a={a} c={c} q={q || 0} modo={modo} onde={onde && onde(c)} />)}</div>{mais && <Fim fn={mais} k={itens.length} />}</>;
 }
 const soma = (l) => l.reduce((n, x) => n + (x.q || 1), 0);
+// na seleção, a bolinha do título pega a categoria inteira
+const BolaGrupo = ({ a, l, nome: n }) => { const S = a.state.sel, ids = l.map((x) => x.c.id), on = ids.every((x) => S.ids.includes(x)); return <button class="sem cen" style="width:44px;height:44px;margin-left:auto" role="checkbox" aria-checked={on} aria-label={'Selecionar ' + n} onClick={() => { const r = on ? S.ids.filter((x) => !ids.includes(x)) : [...new Set([...S.ids, ...ids])]; if (r.length) a.setState({ sel: { ids: r, anc: S.anc } }); else a.sairSel(); }}><Bola on={on} /></button>; };
 export function Pilha({ a, itens, modo, onde, titulo }) {
   const s = a.state, v = a.vis(), marca = modo === 'marcar', cols = a.colunas(), corta = !modo;
   if (v.junto) return <section>{titulo && itens.length > 0 && <Cab a={a} nome={titulo} q={soma(itens)} />}<Itens a={a} itens={corta ? itens.slice(0, s.lim) : itens} modo={modo} onde={onde} mais={corta && itens.length > s.lim ? a.mais : null} /></section>;
   const m = new Map(GRUPOS.map((g) => [g, []])); itens.forEach((x) => { const g = x.c.ficha ? 'Fichas' : grupo(x.c); if (!m.has(g)) m.set(g, []); m.get(g).push(x); });
   const G = [...m].filter((x) => x[1].length), nomes = v.modo === 'nome' && !marca, lado = v.lado && !marca && G.length > 1, n = lado && nomes ? Math.min(G.length, cols) : lado ? Math.max(1, Math.min(G.length, Math.floor(cols / Math.min(Math.max(1, Math.floor(cols / 2)), v.por)))) : 1, por = lado ? Math.floor(cols / n) : cols;
-  const bloco = ([g, l]) => { const lim = corta ? s.abre[g] || (nomes ? 12 : por * 3) : l.length; return <section key={g} class={lado ? 'lr' : ''}><Cab a={a} nome={g} q={soma(l).toLocaleString('pt-BR')} /><Itens a={a} itens={l.slice(0, lim)} modo={modo} onde={onde} />{l.length > lim && <button class="lb p13" style="width:100%;height:48px;font-weight:700" onClick={() => a.setState({ abre: { ...s.abre, [g]: lim + 60 } })}>Mais {(l.length - lim).toLocaleString('pt-BR')}</button>}</section>; };
+  const bloco = ([g, l]) => { const lim = corta ? s.abre[g] || (nomes ? 12 : por * 3) : l.length; return <section key={g} class={lado ? 'lr' : ''}><Cab a={a} nome={g} q={soma(l).toLocaleString('pt-BR')}>{s.sel && !marca && <BolaGrupo a={a} l={l.slice(0, lim)} nome={g} />}</Cab><Itens a={a} itens={l.slice(0, lim)} modo={modo} onde={onde} />{l.length > lim && <button class="lb p13" style="width:100%;height:48px;font-weight:700" onClick={() => a.setState({ abre: { ...s.abre, [g]: lim + 60 } })}>Mais {(l.length - lim).toLocaleString('pt-BR')}</button>}</section>; };
   if (n < 2) return <>{G.map(bloco)}</>;
   // cada grupo vai para a coluna mais curta, para não sobrar buraco
   const C = Array.from({ length: n }, () => ({ h: 0, l: [] })); G.forEach((x) => { const alvo = C.reduce((p, y) => y.h < p.h - .01 ? y : p); alvo.l.push(x); alvo.h += .4 + (nomes ? x[1].length * .2 : Math.ceil((corta ? Math.min(x[1].length, por * 3) : x[1].length) / por)); });

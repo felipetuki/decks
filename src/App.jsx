@@ -9,6 +9,7 @@ import { tema, DENSIDADE, COLUNAS, TEXTO, LADO, tela } from './lib/tema.js';
 import { lerDados, gravarDados, lerPref, gravarPref, conexao, conectar, sincronizar, testar, vazio, achatar, montar, lerHistorico, gravarHistorico, mudanca, anotar, aplicarMudanca, guardada, listasDe } from './lib/dados.js';
 import { copiarCarta, copiarTexto, textoDaCarta, salvarArquivo } from './lib/copiar.js';
 import { Atalhos } from './telas/Atalhos.jsx';
+import { Barra, Varias, entre, frase } from './telas/Selecao.jsx';
 import { gestoVoltar } from './lib/gesto.js';
 import { Topo, Achadas } from './telas/Topo.jsx';
 import { Inicio } from './telas/Inicio.jsx';
@@ -28,7 +29,7 @@ import { Similares } from './telas/Similares.jsx';
 import { Botao, caixa } from './telas/Pecas.jsx';
 
 const F0 = () => ({ diag: null, cor: [], custo: [], rar: [], inv: [], marca: [], sel: { tipo: [], sub: [], fun: [], tags: [], chave: [], set: [], arte: [] } });
-const JAN = { ver: Detalhe, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar, atalhos: Atalhos };
+const JAN = { ver: Detalhe, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar, atalhos: Atalhos, varias: Varias };
 const VIEWS = ['cartas', 'graficos', 'simulacao', 'notas'];
 const id0 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const sem = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
@@ -36,7 +37,7 @@ const sem = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
 export class App extends Component {
   constructor() {
     super(); const pref = { tema: 'noite', dens: 'conf', lingua: 'en', cortes: {}, ...lerPref() }; idioma.geral = pref.lingua;
-    this.state = { pronto: false, falha: '', dados: lerDados(), pref, larg: innerWidth, janelas: [], F: F0(), fq: {}, aberto: '', search: '', searchD: '', qq: '', qqD: '', subs: [], sug: false, ajuda: false, dk: '', dkD: '', dkA: false, exQ: '', exA: false, marcar: false, rolou: false, lim: 60, abre: {}, mata: null, toast: null, nuvem: {}, vz: 0, vh: 0, sim: { hs: 5, mull: 0, gs: 3, opp: 3, forca: 1, turno: 7 }, ...this.lerRota() };
+    this.state = { pronto: false, falha: '', dados: lerDados(), pref, larg: innerWidth, janelas: [], F: F0(), fq: {}, aberto: '', search: '', searchD: '', qq: '', qqD: '', subs: [], sug: false, ajuda: false, dk: '', dkD: '', dkA: false, exQ: '', exA: false, marcar: false, rolou: false, lim: 60, abre: {}, mata: null, sel: null, toast: null, nuvem: {}, vz: 0, vh: 0, sim: { hs: 5, mull: 0, gs: 3, opp: 3, forca: 1, turno: 7 }, ...this.lerRota() };
     this.guarda = {}; this.hist = lerHistorico(); this.ligado = !!conexao();
   }
   // o tamanho do texto aumenta a tela toda; por isso as medidas usam a largura já descontada
@@ -55,12 +56,31 @@ export class App extends Component {
   // calcula de novo só quando algo de que depende mudou
   memo(k, deps, fn) { const g = this.guarda[k]; if (g && g.deps.length === deps.length && g.deps.every((x, i) => x === deps[i])) return g.v; const v = fn(); this.guarda[k] = { deps, v }; return v; }
 
+  // ---- seleção de várias cartas. Fica no histórico, para o botão voltar sair dela
+  marca(id, shift) {
+    const S = this.state.sel || { ids: [], anc: null }, on = !S.ids.includes(id), alvo = shift && S.anc ? entre(S.anc, id) : [id], ids = on ? [...new Set([...S.ids, ...alvo])] : S.ids.filter((x) => !alvo.includes(x));
+    if (!ids.length) { this.sairSel(); return; } if (!this.state.sel) history.pushState({ n: 0, sel: true }, ''); clearTimeout(this.esp); this.ult = null; this.setState({ sel: { ids, anc: id } });
+  }
+  // vindo dos atalhos: a janela dá lugar à seleção no histórico
+  selecionar(id) { history.replaceState({ n: 0, sel: true }, ''); this.setState({ janelas: [], sel: { ids: [id], anc: id } }); }
+  sairSel() { if (!this.state.sel) return; const n = this.state.janelas.length + (history.state?.sel ? 1 : 0); this.setState({ sel: null, janelas: [] }); if (n) history.go(-n); }
+  // muda várias de uma vez, com um só Desfazer, e sai da seleção
+  lote(aviso, fn, tipo) { const an = { ...this.state.dados }; this.mexe(fn); this.sairSel(); this.dizer(aviso, () => { this.mexe((d) => Object.assign(d, an)); this.dizer('Desfeito'); }, tipo); }
+  loteDeck(id, o, aviso, tipo) { this.lote(aviso, (d) => { d.decks = d.decks.map((x) => x.id === id ? { ...x, ...comAnterior(x, o) } : x); }, tipo); }
+  variasNoDeck(id, ids) {
+    const d = this.deck(id), L = ids.map(carta).filter(Boolean), nov = L.filter((c) => c.ficha ? !d.extras.includes(c.id) : !d.cmd.includes(c.id) && !d.cards.some((x) => x[0] === c.id)), k = nov.filter((c) => !c.ficha).map((c) => c.id), ex = nov.filter((c) => c.ficha).map((c) => c.id), ruim = nov.filter((c) => naoVale(c, d.fmt)).length;
+    if (!nov.length) { this.erro('Já estão em ' + d.name); return; } const jaTem = L.length - nov.length;
+    this.loteDeck(id, { cards: [...d.cards, ...k.map((x) => [x, 1])], extras: [...d.extras, ...ex], talvez: d.talvez.filter((x) => !k.includes(x)) }, `${frase(nov.length)} em ${d.name}${jaTem ? `, ${jaTem} já ${jaTem > 1 ? 'estavam' : 'estava'}` : ''}${ruim ? `, ${ruim} ${ruim > 1 ? 'proibidas' : 'proibida'}` : ''}`, ruim ? 'erro' : 'ok');
+  }
+  variasNaLista(k, ids) { const x = listasDe(this.state.dados).find((y) => y.id === k), nov = ids.filter((i) => !x.cards.includes(i)); if (!nov.length) { this.erro('Já estão em ' + x.name); return; } this.lote(frase(nov.length) + ' em ' + x.name, (d) => this.poeLista(d, k, (l) => [...nov, ...l])); }
+  variasNaTag(id, name, ids) { const dk = this.state.page === 'deck' ? this.state.d : null, t = id || this.tagsVisiveis(dk).find((x) => semAcento(x.name) === semAcento(name))?.id, k = t || id0(); this.lote('Tag ' + name + ': ' + frase(ids.length), (d) => { if (!t) d.tags = [...d.tags, { id: k, name, deck: null }]; d.tagged = { ...d.tagged, [k]: [...new Set([...(d.tagged[k] || []), ...ids])] }; }); }
+
   // ---- começo e avisos do navegador
   componentDidMount() {
-    gestoVoltar({ ativo: () => this.m && this.state.pronto, podeVoltar: () => this.state.janelas.length > 0 || this.state.page !== 'inicio', voltar: () => { if (this.state.janelas.length) this.fechar(); else if (this.state.page !== 'inicio') { if (history.state) history.back(); else this.ir(''); } } });
+    gestoVoltar({ ativo: () => this.m && this.state.pronto, podeVoltar: () => this.state.janelas.length > 0 || !!this.state.sel || this.state.page !== 'inicio', voltar: () => { if (this.state.janelas.length) this.fechar(); else if (this.state.sel) this.sairSel(); else if (this.state.page !== 'inicio') { if (history.state) history.back(); else this.ir(''); } } });
     this.carregar(); addEventListener('resize', this.tam = () => this.setState({ larg: innerWidth }));
-    addEventListener('popstate', this.volta = (e) => { const n = e.state?.n || 0; this.setState((s) => ({ janelas: s.janelas.slice(0, n), ...this.mudouRota(s) })); });
-    addEventListener('keydown', this.tecla = (e) => { if (e.key === 'Escape' && this.state.janelas.length) { e.preventDefault(); this.fechar(); } const z = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && (z === 'z' || z === 'y') && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); this.andar(z === 'z' && !e.shiftKey); } });
+    addEventListener('popstate', this.volta = (e) => { const n = e.state?.n || 0; this.setState((s) => ({ janelas: s.janelas.slice(0, n), ...(e.state?.sel ? {} : { sel: null }), ...this.mudouRota(s) })); });
+    addEventListener('keydown', this.tecla = (e) => { if (e.key === 'Escape' && this.state.janelas.length) { e.preventDefault(); this.fechar(); } else if (e.key === 'Escape' && this.state.sel) { e.preventDefault(); this.sairSel(); } const z = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && (z === 'z' || z === 'y') && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); this.andar(z === 'z' && !e.shiftKey); } });
     addEventListener('pagehide', this.sai = () => this.gravar(true)); addEventListener('online', this.on = () => { this.dizer('Internet de volta'); this.sincronizar(); }); addEventListener('offline', this.off = () => this.dizer('Sem internet. O que você mudar fica salvo aqui', null, 'info')); document.addEventListener('visibilitychange', this.visivel = () => { if (document.hidden) this.gravar(true); else this.sincronizar(); });
     addEventListener('storage', this.outra = (e) => { if (e.key === 'decks.dados') this.setState({ dados: lerDados() }); });
   }
@@ -68,10 +88,10 @@ export class App extends Component {
   // deixa as regras e as funções das cartas dos seus decks prontas para consultar sem internet
   async guardarRegras() { if (navigator.onLine === false || navigator.connection?.saveData) return; const p = new Set(this.state.dados.decks.flatMap((d) => itens(d)).filter((x) => x.c.nregras).map((x) => x.c.id.slice(0, 2))); for (const x of p) await pedacoRegras(x).catch(() => {}); if (p.size) await carregaFuncoes(); }
   lerRota() { const [p, d, v] = location.hash.replace(/^#\/?/, '').split('/'); if (['galeria', 'keywords', 'salvas'].includes(p)) return { page: p, d: null, view: 'cartas' }; if (p === 'deck') return { page: 'deck', d: decodeURIComponent(d || ''), view: VIEWS.includes(v) ? v : 'cartas' }; return { page: 'inicio', d: null, view: 'cartas' }; }
-  mudouRota(s) { const r = this.lerRota(); if (r.page === 'deck' && !s.dados.decks.some((x) => x.id === r.d)) Object.assign(r, { page: 'inicio', d: null }); if (r.page === s.page && r.d === s.d && r.view === s.view) return {}; return { ...r, rolou: false, lim: 60, abre: {}, mata: null, ...(r.page === s.page && r.d === s.d ? {} : { F: F0(), fq: {}, aberto: '', search: '', searchD: '', marcar: false, dk: '', dkD: '', dkA: false, exQ: '', exA: false }), ...(r.view !== 'cartas' ? { marcar: false } : {}) }; }
-  ir(h) { const alvo = '#/' + h; if (this.state.janelas.length) history.replaceState({ n: 0 }, '', alvo); else if (location.hash !== alvo) history.pushState({ n: 0 }, '', alvo); this.setState((s) => ({ janelas: [], ...this.mudouRota(s), ...(h === '' ? { qq: '', qqD: '', subs: [], ajuda: false } : {}) })); }
+  mudouRota(s) { const r = this.lerRota(); if (r.page === 'deck' && !s.dados.decks.some((x) => x.id === r.d)) Object.assign(r, { page: 'inicio', d: null }); if (r.page === s.page && r.d === s.d && r.view === s.view) return {}; return { ...r, sel: null, rolou: false, lim: 60, abre: {}, mata: null, ...(r.page === s.page && r.d === s.d ? {} : { F: F0(), fq: {}, aberto: '', search: '', searchD: '', marcar: false, dk: '', dkD: '', dkA: false, exQ: '', exA: false }), ...(r.view !== 'cartas' ? { marcar: false } : {}) }; }
+  ir(h) { const alvo = '#/' + h; if (this.state.janelas.length || this.state.sel) history.replaceState({ n: 0 }, '', alvo); else if (location.hash !== alvo) history.pushState({ n: 0 }, '', alvo); this.setState((s) => ({ janelas: [], sel: null, ...this.mudouRota(s), ...(h === '' ? { qq: '', qqD: '', subs: [], ajuda: false } : {}) })); }
   irDeck(d, v = 'cartas') { this.ir('deck/' + encodeURIComponent(d) + (v === 'cartas' ? '' : '/' + v)); }
-  abrir(t, o = {}) { const janelas = [...this.state.janelas, { t, ...o, k: id0() }]; history.pushState({ n: janelas.length }, ''); this.setState({ janelas, toast: null, dkA: t === 'ver' ? this.state.dkA : false }); }
+  abrir(t, o = {}) { const janelas = [...this.state.janelas, { t, ...o, k: id0() }]; history.pushState({ n: janelas.length, sel: !!this.state.sel }, ''); this.setState({ janelas, toast: null, dkA: t === 'ver' ? this.state.dkA : false }); }
   fechar() { if (this.state.janelas.length) history.back(); }
   // troca a janela de cima por outra, sem empilhar
   passar(t, o = {}) { const janelas = this.state.janelas.slice(); janelas[janelas.length - 1] = { t, ...o, k: id0() }; this.setState({ janelas }); }
@@ -139,7 +159,7 @@ export class App extends Component {
   guardar(c, el) { const r = el && caixa(el); this.abrir('guardar', { c: c.id, r }); }
   poeLista(d, k, f) { if (k === 'geral') d.saved = f(d.saved); else d.naLista = { ...d.naLista, [k]: f(d.naLista[k] || []) }; }
   naLista(k, id) { const x = listasDe(this.state.dados).find((y) => y.id === k), on = x.cards.includes(id); this.mexe((d) => on && x.compra ? this.tiraCompra(d, k, id) : this.poeLista(d, k, (l) => on ? l.filter((y) => y !== id) : [id, ...l])); this.dizer((on ? 'Fora de ' : 'Em ') + x.name); }
-  novaLista(nm, id, compra) { const n = nm.trim().slice(0, 60), ja = listasDe(this.state.dados).find((x) => semAcento(x.name) === semAcento(n)); if (!n) return; if (ja) { if (id && !ja.cards.includes(id)) this.naLista(ja.id, id); else this.erro('Já existe'); return; } const k = id0(); if (!id) this.setState({ colecao: k }); this.mexe((d) => { d.listas = [...d.listas, { id: k, name: n, ...(compra ? { compra: true } : {}) }]; if (id) this.poeLista(d, k, () => [id]); }); this.dizer((id ? 'Em ' : 'Criada: ') + n); }
+  novaLista(nm, id, compra) { if (Array.isArray(id) && id.length) { const nn = nm.trim().slice(0, 60), ja = listasDe(this.state.dados).find((x) => semAcento(x.name) === semAcento(nn)); if (!nn) return; if (ja) { this.variasNaLista(ja.id, id); return; } const k = id0(); this.lote(frase(id.length) + ' em ' + nn, (d) => { d.listas = [...d.listas, { id: k, name: nn, ...(compra ? { compra: true } : {}) }]; this.poeLista(d, k, () => [...id]); }); return; } const n = nm.trim().slice(0, 60), ja = listasDe(this.state.dados).find((x) => semAcento(x.name) === semAcento(n)); if (!n) return; if (ja) { if (id && !ja.cards.includes(id)) this.naLista(ja.id, id); else this.erro('Já existe'); return; } const k = id0(); if (!id) this.setState({ colecao: k }); this.mexe((d) => { d.listas = [...d.listas, { id: k, name: n, ...(compra ? { compra: true } : {}) }]; if (id) this.poeLista(d, k, () => [id]); }); this.dizer((id ? 'Em ' : 'Criada: ') + n); }
   nomeLista(k, nm) { const n = nm.trim().slice(0, 60); if (n) this.mexe((d) => { d.listas = d.listas.map((x) => x.id === k ? { ...x, name: n } : x); }, 'l/' + k); }
   matarLista(k) { const { listas, naLista } = this.state.dados; this.mexe((d) => { d.listas = listas.filter((x) => x.id !== k); d.naLista = { ...naLista }; delete d.naLista[k]; }); this.setState({ colecao: 'geral' }); this.dizer('Excluída', () => this.mexe((d) => { d.listas = listas; d.naLista = naLista; })); }
   setQtd(dk, id, q) { const d = this.deck(dk), c = carta(id), mx = maximo(c); if (d.cmd.includes(id)) { this.erro('É o comandante'); return; } if (q > mx) { q = mx; this.erro(mx === 1 ? 'Só 1 cópia' : 'Até ' + mx + ' cópias'); } q = Math.max(0, q); const tem = d.cards.some((x) => x[0] === id); this.mudaDeck(dk, { cards: !q ? d.cards.filter((x) => x[0] !== id) : tem ? d.cards.map((x) => x[0] === id ? [id, q] : x) : [...d.cards, [id, q]] }); }
@@ -229,6 +249,7 @@ export class App extends Component {
       {gal && this.m && <div class="f lt x0"><BotaoExibir a={this} class="x1 lr" style="min-height:56px" /><Botao i="filtro" class="x1" style="min-height:56px" fn={() => this.abrir('filtros')}>Filtros{this.nFiltros() ? ` (${this.nFiltros()})` : ''}</Botao></div>}
       {d && (this.m ? <main class="x1 fc" style="min-height:0"><Deck a={this} /></main> : <div class="f x1" style="min-height:0;align-items:stretch">{(s.view === 'cartas' || s.view === 'graficos') && lado}<main class="x1 fc" style="min-height:0"><Deck a={this} /></main></div>)}
       {d && s.dkA && s.dkD.trim() && <Achadas a={this} />}
+      {s.sel && <Barra a={this} />}
       {s.janelas.map((j) => { const J = JAN[j.t]; return <J key={j.k} a={this} j={j} />; })}
       {s.toast && <Aviso key={s.toast.k} a={this} x={s.toast} />}
     </div>;

@@ -52,6 +52,7 @@ npm test
 - **Comparar** guarda uma única versão anterior por deck: ela é tirada quando você volta a mexer depois de uma hora parado, ao substituir a lista inteira ou quando você toca em **Guardar agora**.
 - **Coleções**: o marcador de cada carta abre a escolha. **Compras** e **Salvas** existem sempre; as outras são suas. Dá para criar várias listas de compras: cada uma soma os preços, aceita quantidades, puxa o que falta em cada deck e, ao marcar **Comprei**, passa a carta para o inventário. Na planilha, tudo fica na aba Salvas.
 - **No celular**, a grade mostra só as cartas. Um toque abre a carta; segurar abre os atalhos dela.
+- **Várias cartas de uma vez**: no computador, clique na bolinha da carta e use Shift para pegar um intervalo. No celular, segure uma carta, toque em **Selecionar** e depois toque nas outras, ou segure e arraste. Esc ou voltar sai.
 - **Exibir** muda a ordem, mostra cartas ou só nomes e separa por categoria, em linhas ou lado a lado. Os decks e a galeria lembram escolhas diferentes.
 - **Versões**: ao abrir uma carta, o site pergunta ao Scryfall quais são as outras ilustrações. É uma consulta por carta, guardada enquanto o site estiver aberto.
 - **Sem internet**, o site abre com seus decks, a busca e as regras das cartas dos seus decks. As imagens aparecem só para as cartas já vistas no aparelho.

@@ -2,6 +2,7 @@
 import { nome, maximo } from '../lib/cartas.js';
 import { carta, podeComandar } from '../lib/decks.js';
 import { guardada } from '../lib/dados.js';
+import { arrasta } from './Selecao.jsx';
 import { ArteCarta, Custo, Icone, Passo, Puxador } from './Pecas.jsx';
 
 const ESPERA = 420, FOLGA = 10;
@@ -12,7 +13,7 @@ const livre = () => { removeEventListener('click', engole, true); removeEventLis
 const solta = () => { if (dedo) clearTimeout(dedo.t); dedo = null; };
 // põe o toque longo em um botão de carta. Rolar ou arrastar cancela, e o toque que abriu o painel não abre a carta junto
 export const segura = (a, c) => a.m ? {
-  onPointerDown: (e) => { solta(); if (!e.isPrimary || e.button) return; dedo = { x: e.clientX, y: e.clientY, t: setTimeout(() => { dedo = null; addEventListener('click', engole, true); addEventListener('pointerdown', livre, true); navigator.vibrate?.(12); a.abrir('atalhos', { c: c.id }); }, ESPERA) }; },
+  onPointerDown: (e) => { const alvo = e.currentTarget; solta(); if (!e.isPrimary || e.button) return; dedo = { x: e.clientX, y: e.clientY, t: setTimeout(() => { dedo = null; addEventListener('click', engole, true); addEventListener('pointerdown', livre, true); navigator.vibrate?.(12); if (a.state.sel) arrasta(a, c.id, alvo); else a.abrir('atalhos', { c: c.id }); }, ESPERA) }; },
   onPointerMove: (e) => { if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > FOLGA) solta(); },
   onPointerUp: solta, onPointerCancel: solta, onContextMenu: (e) => e.preventDefault()
 } : {};
@@ -21,7 +22,7 @@ export function Atalhos({ a, j }) {
   const c = carta(j.c), s = a.state, D = s.dados, d = s.page === 'deck' ? a.deck() : null; if (!c) return null;
   const lider = !!d && d.cmd.includes(c.id), q = d ? (d.cards.find((x) => x[0] === c.id) || [0, 0])[1] : 0, talvez = !!d && d.talvez.includes(c.id), extra = !!d && d.extras.includes(c.id), chave = !!d && (d.chave || []).includes(c.id), comum = !c.ficha && !c.propria;
   const faz = (fn) => () => { fn(); a.fechar(); }, vai = (t, o) => () => a.passar(t, { c: c.id, ...o });
-  const L = [['info', 'Abrir', vai('ver')]];
+  const L = [['info', 'Abrir', vai('ver')], ['marcar', 'Selecionar', () => a.selecionar(c.id)]];
   if (d && !c.ficha) {
     if (podeComandar(d, c)) L.push(['coroa', d.fmt === 'Oathbreaker' && /Instant|Sorcery/.test(c.frente) ? 'Assinatura' : d.fmt === 'Oathbreaker' ? 'Oathbreaker' : 'Comandante', faz(() => a.comandar(d.id, c)), lider]);
     if ((q || lider) && !c.basico) L.push(['chave', 'Chave', faz(() => a.chave(d.id, c)), chave]);
