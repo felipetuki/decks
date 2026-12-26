@@ -87,8 +87,18 @@ export const DO_SITE = ['Commander', 'Oathbreaker', 'Brawl'];
 export const naoVale = (c, fmt) => !c.ficha && ['b', 'n'].includes(legalEm(c, fmt));
 const NUM = { seven: 7, nine: 9 };
 export const maximo = (c) => { if (c.basico) return 999; const m = c.texto.match(/A deck can have (any number of|up to (\w+)) cards named/i); return !m ? 1 : m[2] ? NUM[m[2].toLowerCase()] || 9 : 999; };
-export const podeLiderar = (c, fmt) => { if (c.ficha) return false; if (fmt === 'Oathbreaker') return /Planeswalker/.test(c.frente); const t = c.frente; return /can be your commander/i.test(c.texto) || (/Legendary/.test(t) && (/Creature/.test(t) || (/Vehicle|Spacecraft/.test(t) && c.pow !== undefined) || (fmt === 'Brawl' && /Planeswalker/.test(t)))); };
-export const fazPar = (a, b, fmt) => { if (fmt === 'Oathbreaker') return /Instant|Sorcery/.test(b.frente) || /Instant|Sorcery/.test(a.frente); const p = (x) => /^Partner(?! with)/m.test(x.texto) || x.chaves.includes('Partner'), w = (x, y) => x.texto.includes('Partner with ' + y.nome), am = (x) => /Friends forever/i.test(x.texto), bg = (x, y) => /Choose a Background/i.test(x.texto) && /Background/.test(y.tipo), dr = (x, y) => /Doctor's companion/i.test(x.texto) && /Time Lord Doctor/.test(y.tipo); return (p(a) && p(b)) || w(a, b) || w(b, a) || (am(a) && am(b)) || bg(a, b) || bg(b, a) || dr(a, b) || dr(b, a); };
+// Commander: criatura lendária; Veículo ou Espaçonave lendários com poder e resistência; carta que diz que pode ser
+// comandante; ou lendária que é criatura fora do campo (Grist). Brawl aceita planeswalker lendário. Oathbreaker pede planeswalker
+export const podeLiderar = (c, fmt) => {
+  if (c.ficha) return false; const t = c.frente; if (fmt === 'Oathbreaker') return /Planeswalker/.test(t); if (/can be your commander/i.test(c.texto)) return true; if (!/Legendary/.test(t)) return false;
+  return /Creature/.test(t) || (/Vehicle|Spacecraft/.test(t) && c.pow !== undefined) || (fmt === 'Brawl' && /Planeswalker/.test(t)) || /isn't on the battlefield, it's a[^.]* creature/i.test(c.texto);
+};
+// que tipo de Parceiro a carta tem: o comum (''), o de grupo ("Survivors") ou nenhum (null). "Partner with" é outra regra
+const parceiro = (x) => { const g = x.texto.match(/^Partner\s?[—–-]\s?([^(\n]+)/m); if (g) return g[1].trim().toLowerCase(); if (/^Friends forever/im.test(x.texto)) return 'friends forever'; return /^Partner(?! with)/m.test(x.texto) || (x.chaves.includes('Partner') && !/Partner with/.test(x.texto)) ? '' : null; };
+export const fazPar = (a, b, fmt) => {
+  if (fmt === 'Oathbreaker') return /Instant|Sorcery/.test(b.frente) || /Instant|Sorcery/.test(a.frente); const pa = parceiro(a), w = (x, y) => x.texto.includes('Partner with ' + y.nome), bg = (x, y) => /Choose a Background/i.test(x.texto) && /Background/.test(y.tipo), dr = (x, y) => /Doctor's companion/i.test(x.texto) && /Time Lord Doctor/.test(y.tipo);
+  return (pa !== null && pa === parceiro(b)) || w(a, b) || w(b, a) || bg(a, b) || bg(b, a) || dr(a, b) || dr(b, a);
+};
 export const grupo = (c) => { const t = c.frente; if (c.ficha) return 'Extras'; if (/Creature/.test(t)) return 'Criaturas'; if (/Planeswalker/.test(t)) return 'Planeswalkers'; if (/Battle/.test(t)) return 'Batalhas'; if (/Land/.test(t)) return 'Terrenos'; if (/Instant|Sorcery/.test(t)) return 'Mágicas'; if (/Artifact/.test(t)) return 'Artefatos'; if (/Enchantment/.test(t)) return 'Encantamentos'; return 'Outras'; };
 export const GRUPOS = ['Criaturas', 'Mágicas', 'Artefatos', 'Encantamentos', 'Planeswalkers', 'Batalhas', 'Terrenos', 'Outras'];
 export const tipos = (c) => (c.tipo.replace(/ \/\/ /g, ' ').split(' ').filter((x) => TIPOPT[x]));

@@ -124,3 +124,11 @@ test('toda keyword tem explicação nos dois idiomas', async () => {
   assert.deepEqual(P.PALAVRAS.filter((x) => !en.some((y) => y[0] === x.en)).map((x) => x.en), []); assert.equal(en.length, P.PALAVRAS.length); assert.ok(en.every((y) => y.length === 2 && y[1].length > 8));
   const f = P.palavra('Flying'); assert.match(P.explica(f, 'en'), /^Can be blocked/); assert.match(P.explica(f, 'pt'), /^Só pode/); assert.equal(P.nomeDe(f, 'pt'), 'Voar'); assert.ok(P.procurar('graveyard').length > 20 && P.procurar('cemitério').length > 20);
 });
+test('quem pode ser comandante', () => {
+  const k = (tipo, texto = '', o = {}) => ({ nome: 'X', frente: tipo, tipo, texto, chaves: [], ...o }), P = (t, x, o, f = 'Commander') => M.podeLiderar(k(t, x, o), f);
+  assert.ok(P('Legendary Creature — Elf')); assert.ok(P('Legendary Artifact — Vehicle', '', { pow: '3' })); assert.ok(P('Legendary Planeswalker — Teferi', 'Teferi can be your commander.')); assert.ok(P('Legendary Planeswalker — Grist', "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."));
+  for (const t of ['Creature — Elf', 'Legendary Planeswalker — Jace', 'Legendary Enchantment', 'Legendary Enchantment — Background', 'Legendary Artifact', 'Legendary Artifact — Spacecraft', 'Legendary Land', 'Legendary Sorcery']) assert.ok(!P(t), t);
+  assert.ok(!P('Legendary Creature', '', { ficha: true })); assert.ok(P('Legendary Planeswalker — Jace', '', {}, 'Brawl')); assert.ok(!P('Legendary Creature', '', {}, 'Oathbreaker'));
+  const c1 = (x, n = 'A') => k('Legendary Creature', x, { nome: n, chaves: ['Partner'] }), par = (a, b) => M.fazPar(a, b, 'Commander');
+  assert.ok(par(c1('Partner (You can have two commanders if both have partner.)'), c1('Partner'))); assert.ok(!par(c1('Partner'), c1('Partner with B'))); assert.ok(par(c1('Partner with B'), c1('Partner with A', 'B'))); assert.ok(par(c1('Partner—Survivors (x)'), c1('Partner—Survivors'))); assert.ok(!par(c1('Partner—Survivors'), c1('Partner'))); assert.ok(!par(k('Legendary Creature'), k('Legendary Creature')));
+});
