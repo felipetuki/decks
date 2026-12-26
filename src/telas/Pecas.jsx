@@ -50,7 +50,7 @@ export const Idiomas = ({ v, set, h = 56, p = 14 }) => <div role="group" aria-la
 
 export function Janela({ a, titulo, rot, children, pe, larg = 640, alt = 860, m, topo, semCab, z = 5 }) {
   const ref = useRef(); useEffect(() => { const antes = document.activeElement; ref.current?.focus({ preventScroll: true }); return () => antes?.isConnected && antes.focus?.({ preventScroll: true }); }, []);
-  const cab = !semCab && <div class="f lb x0" style="height:56px;padding-left:20px;justify-content:space-between"><h2 class="T el" style="line-height:1.1;font-size:32px">{titulo}</h2>{topo}<BotIcone i="fechar" rot="Fechar" class="ll" fn={() => a.fechar()} /></div>;
+  const cab = !semCab && <div class="f lb x0" style={`height:56px;${m ? '' : 'padding-left:20px;'}justify-content:space-between`}>{m && <BotIcone i="fechar" rot="Fechar" class="lr" fn={() => a.fechar()} />}<h2 class="T el" style={`line-height:1.1;font-size:32px${m ? ';flex:1;padding:0 16px' : ''}`}>{titulo}</h2>{topo}{!m && <BotIcone i="fechar" rot="Fechar" class="ll" fn={() => a.fechar()} />}</div>;
   const nucleo = <>{cab}<div class="x1 fc rol">{children}</div>{pe && <div class="f lt x0 pe">{pe}</div>}</>;
   if (m) return <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={rot || titulo} class="fc" style={`position:absolute;inset:0;padding-top:env(safe-area-inset-top);z-index:${z};background:var(--bg);outline:0`}>{nucleo}</div>;
   return <div style={`position:absolute;inset:0;z-index:${z};padding:48px 24px 32px;display:flex;justify-content:center;align-items:flex-start`}><button class="fundo" aria-label="Fechar janela" tabIndex={-1} onClick={() => a.fechar()} /><div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={rot || titulo} class="fc" style={`position:relative;outline:0;width:${larg}px;max-width:100%;max-height:min(100%,${alt}px);background:var(--bg);border:1px solid var(--line2)`}>{nucleo}</div></div>;
@@ -60,5 +60,16 @@ export function Fim({ fn, k }) { const r = useRef(); useEffect(() => { const o =
 // posição de um elemento nas medidas da tela, com qualquer tamanho de texto
 export function caixa(el) { const A = el.closest('.app'), q = A.getBoundingClientRect(), k = q.width / A.clientWidth || 1, r = el.getBoundingClientRect(); return { x: (r.left - q.left) / k, y: (r.top - q.top) / k, w: r.width / k, h: r.height / k, W: A.clientWidth, H: A.clientHeight }; }
 export { lingua };
+// alça dos painéis de baixo: arrastar para baixo fecha
+export function Puxador({ a }) {
+  const y0 = useRef(null), painel = (e) => e.currentTarget.parentElement, anda = (e) => Math.max(0, (e.clientY - y0.current) / a.z), fim = (e) => { if (y0.current === null) return; const p = painel(e), d = anda(e); y0.current = null; p.style.transition = 'transform .16s ease-out'; if (d > 70) { p.style.transform = 'translateY(100%)'; setTimeout(() => a.fechar(), 120); } else p.style.transform = ''; };
+  return <div aria-hidden="true" class="puxador" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); y0.current = e.clientY; painel(e).style.transition = 'none'; }} onPointerMove={(e) => { if (y0.current !== null) painel(e).style.transform = `translateY(${anda(e)}px)`; }} onPointerUp={fim} onPointerCancel={fim} />;
+}
+// arrastar de lado troca o que está dentro: -1 volta, 1 avança
+export function Desliza({ a, vai, children, style = '' }) {
+  const r = useRef({}), el = useRef(), poe = (x, t, o = 1) => { const s = el.current.style; s.transition = t ? `transform ${t}ms ease-out, opacity ${t}ms` : 'none'; s.transform = x ? `translateX(${x}px)` : ''; s.opacity = o; };
+  const fim = (e) => { const g = r.current; r.current = {}; if (!g.on) return; const d = (e.clientX - g.x) / a.z; if (e.type === 'pointercancel' || Math.abs(d) < 45) { poe(0, 160); return; } const s = Math.sign(d); poe(s * 160, 110, 0); setTimeout(() => { if (!el.current) return; vai(-s); poe(-s * 60, 0, 0); requestAnimationFrame(() => requestAnimationFrame(() => el.current && poe(0, 150))); }, 110); };
+  return <div ref={el} style={`touch-action:pan-y;${style}`} onPointerDown={(e) => { if (e.isPrimary) r.current = { x: e.clientX, y: e.clientY }; }} onPointerMove={(e) => { const g = r.current; if (g.x === undefined) return; const dx = e.clientX - g.x; if (!g.on && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - g.y)) { g.on = true; e.currentTarget.setPointerCapture(e.pointerId); } if (g.on) poe(dx / a.z, 0); }} onPointerUp={fim} onPointerCancel={fim}>{children}</div>;
+}
 // letra das buscas grandes, igual em Decks e Keywords
 export const letraBusca = (m, t) => `font-family:'League Gothic',Impact,sans-serif;text-transform:uppercase;font-size:${m ? (t > 11 ? 44 : 76) : t > 22 ? 84 : 148}px`;

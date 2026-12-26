@@ -6,7 +6,7 @@ import { tarja, COLUNAS, TEXTO, tela } from '../lib/tema.js';
 import { conexao, listasDe } from '../lib/dados.js';
 import { copiarTexto, salvarArquivo, canvasPng, copiarPng } from '../lib/copiar.js';
 import { cartaz, cartazPartida, pdf } from '../lib/cartaz.js';
-import { Janela, Botao, Icone, Opcoes, Pips, ArteCarta, Rotulo, BotIcone, Custo, Caixinha, caixa } from './Pecas.jsx';
+import { Janela, Botao, Icone, Opcoes, Pips, ArteCarta, Rotulo, BotIcone, Custo, Caixinha, caixa, Puxador } from './Pecas.jsx';
 import { Filtros } from './Filtros.jsx';
 
 const FMT = Object.keys(TAMANHO).map((k) => [k, k]);
@@ -70,17 +70,22 @@ export function Arte({ a, j }) {
   return <Janela a={a} m={a.m} titulo="Ilustração" larg={840}>{d.cmd.length > 1 && <div class="lb x0"><Opcoes rot="Comandante" lista={d.cmd.map((k) => [k, nome(carta(k))])} v={qual} set={setQual} /></div>}{!l ? <div class="barra" role="status" aria-label="Carregando" /> : !l.length ? <p class="S" style="padding:32px 20px;font-size:22px">Sem resposta do Scryfall</p> : <div class="g" style={`grid-template-columns:repeat(${a.m ? 1 : 3},minmax(0,1fr))`}>{l.map((x) => <button key={x.i} class={`cel ${x.i === at ? 'liga' : ''}`} aria-pressed={x.i === at} style="text-align:left" onClick={() => { a.mudaDeck(d.id, { art: { ...d.art, [qual]: { i: x.i, v: x.v, a: x.a } } }); a.fechar(); }}><img loading="lazy" src={endereco(x.i, x.v, 'art_crop')} alt={'Ilustração de ' + x.a} style="width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--raise)" /><span style="display:block;padding:10px 14px" class="p12">{x.a}<br /><span style="opacity:.7">{x.s}</span></span></button>)}</div>}</Janela>;
 }
 
+// nome e dois botões: coleção comum ou lista de compras
+export function NovaColecao({ a, id, compra, p = 20 }) {
+  const [q, setQ] = useState(''), tem = !!q.trim(), cria = (x) => { if (tem) { a.novaLista(q, id, x); setQ(''); } }, B = (x, i, r) => <button type="button" class={`cen x0 ll ${tem && !!compra === x ? 'prin' : ''}`} style="width:52px;height:48px" disabled={!tem} aria-label={r} title={r} onClick={() => cria(x)}><Icone i={i} t={18} /></button>;
+  return <form class="f x0 x1" onSubmit={(e) => { e.preventDefault(); cria(!!compra); }}><input class="x1" style={`height:48px;padding:0 ${p}px`} value={q} maxLength={60} placeholder="Nova coleção" aria-label="Nome da nova coleção" autocomplete="off" onInput={(e) => setQ(e.target.value)} />{B(false, 'salvar', 'Criar coleção')}{B(true, 'carrinho', 'Criar lista de compras')}</form>;
+}
 // onde salvar a carta: marca e desmarca na hora, e cria coleção ali mesmo
 export function Guardar({ a, j }) {
-  const c = carta(j.c), { m } = a, L = listasDe(a.state.dados), [q, setQ] = useState(''), ref = useRef(), r = j.r; useEffect(() => { const antes = document.activeElement; ref.current?.focus({ preventScroll: true }); return () => antes?.isConnected && antes.focus?.({ preventScroll: true }); }, []); if (!c) return null;
+  const c = carta(j.c), { m } = a, L = listasDe(a.state.dados), ref = useRef(), r = j.r; useEffect(() => { const antes = document.activeElement; ref.current?.focus({ preventScroll: true }); return () => antes?.isConnected && antes.focus?.({ preventScroll: true }); }, []); if (!c) return null;
   const W = 300, baixo = r && r.y + r.h / 2 > r.H / 2, lugar = m || !r ? 'left:0;right:0;bottom:0;max-height:70%;border-width:1px 0 0' : `width:${W}px;max-height:${Math.round(Math.max(220, (baixo ? r.y : r.H - r.y - r.h) - 16))}px;left:${Math.round(Math.max(8, Math.min(r.W - W - 8, r.x + r.w - W)))}px;${baixo ? `bottom:${Math.round(r.H - r.y + 4)}px` : `top:${Math.round(r.y + r.h + 4)}px`}`;
-  return <><button class={m ? 'fundo' : 'sem'} style="position:absolute;inset:0;z-index:7;cursor:default" aria-label="Fechar" tabIndex={-1} onClick={() => a.fechar()} /><div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={'Salvar ' + nome(c)} class="fc pe" style={`position:absolute;z-index:7;outline:0;background:var(--bg);border:1px solid var(--line2);${lugar}`}>
-    <div class="x1 rol">{L.map((x) => { const on = x.cards.includes(c.id); return <button key={x.id} class="lin lb" style="min-height:48px" aria-pressed={on} onClick={() => a.naLista(x.id, c.id)}><Caixinha on={on} /><Icone i={x.id === 'compras' ? 'carrinho' : 'salvar'} t={16} /><strong class="el x1">{x.name}</strong><span class="mut">{x.cards.length}</span></button>; })}</div>
-    <form class="f x0" onSubmit={(e) => { e.preventDefault(); if (q.trim()) { a.novaLista(q, c.id); setQ(''); } }}><input class="x1" style="height:52px;padding:0 20px" value={q} maxLength={60} placeholder="Nova coleção" aria-label="Nome da nova coleção" autocomplete="off" onInput={(e) => setQ(e.target.value)} /><button class={`cen x0 ${q.trim() ? 'prin' : 'll'}`} style="width:52px;height:52px" aria-label="Criar coleção" title="Criar">{<Icone i="mais" t={20} />}</button></form></div></>;
+  return <><button class={m ? 'fundo' : 'sem'} style="position:absolute;inset:0;z-index:7;cursor:default" aria-label="Fechar" tabIndex={-1} onClick={() => a.fechar()} /><div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={'Salvar ' + nome(c)} class="fc pe" style={`position:absolute;z-index:7;outline:0;background:var(--bg);border:1px solid var(--line2);${lugar}`}>{m && <Puxador a={a} />}
+    <div class="x1 rol">{L.map((x) => { const on = x.cards.includes(c.id); return <button key={x.id} class="lin lb" style="min-height:48px" aria-pressed={on} onClick={() => a.naLista(x.id, c.id)}><Caixinha on={on} /><Icone i={x.compra ? 'carrinho' : 'salvar'} t={16} /><strong class="el x1">{x.name}</strong><span class="mut">{x.cards.length}</span></button>; })}</div>
+    <NovaColecao a={a} id={c.id} /></div></>;
 }
 
 // marcha horizontal: cada valor puxa a bolinha, que nunca para entre dois. "aoSoltar" só muda no fim do gesto
-function Marcha({ lista, v, set, segurar, rot, diz, a, aoSoltar }) {
+export function Marcha({ lista, v, set, segurar, rot, diz, a, aoSoltar }) {
   const tr = useRef(), [solto, setSolto] = useState(null), [prev, setPrev] = useState(null), fim = lista.length - 1, i0 = Math.max(0, lista.indexOf(v)), at = prev ?? i0, vai = (i) => { if (aoSoltar) setPrev(i); else if (i !== i0) set(lista[i]); };
   const move = (e) => { const r = caixa(tr.current), c = Math.max(0, Math.min(fim, (e.clientX / a.z - r.x) / r.w * fim)), n = Math.round(c), d = c - n; setSolto(n + Math.sign(d) * Math.pow(Math.abs(d) * 2, 2.6) / 2); vai(n); }, solta = () => { setSolto(null); segurar?.(false); if (prev !== null) { setPrev(null); if (prev !== i0) set(lista[prev]); } };
   return <div ref={tr} class="marcha" role="slider" tabIndex={0} aria-label={rot} aria-valuemin={lista[0]} aria-valuemax={lista[fim]} aria-valuenow={v} aria-valuetext={diz(v)} onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); segurar?.(true); move(e); }} onPointerMove={(e) => solto !== null && move(e)} onPointerUp={solta} onPointerCancel={solta}

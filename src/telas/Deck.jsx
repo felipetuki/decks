@@ -2,7 +2,7 @@ import { nome, GRUPOS, grupo, db, semAcento, FUNCOES, simbolos, cabe } from '../
 import { itens, total, TAMANHO, identidade, avisos, carta, lideres } from '../lib/decks.js';
 import { hiper } from '../lib/simulacao.js';
 import { Botao, Icone, Pips, Pip, ArteDeck, Busca, artistas, BotIcone, Regra } from './Pecas.jsx';
-import { Grade } from './Grade.jsx';
+import { Itens, Pilha, BotaoExibir } from './Exibir.jsx';
 import { Simulacao } from './Simulacao.jsx';
 import { Diagnostico, Etiqueta } from './Diagnostico.jsx';
 
@@ -31,17 +31,17 @@ function Extras({ a, d }) {
     {s.exQ && s.exQ.trim() && <button class="lin" onClick={() => poe('x:' + s.exQ.trim())}>Criar <strong>{s.exQ.trim()}</strong></button>}{!op.length && !q && <div class="mut" style="padding:12px 20px">Nada</div>}</Busca></div>;
 }
 
-export const Cab = ({ a, nome: n, q, children }) => <h2 class="f lb" style={`position:sticky;top:0;z-index:2;height:var(--head);padding:0 ${a.m ? 16 : 20}px;gap:14px;background:var(--bg)`}><span class="T" style="font-size:var(--hf)">{n}</span><strong style="font-size:15px">{q}</strong>{children}</h2>;
+export const Cab = ({ a, nome: n, q, children }) => <h2 class="f lb" style={`position:sticky;top:0;z-index:2;height:var(--head);padding:0 ${a.m ? 16 : 20}px;gap:14px;background:var(--bg)`}><span class="T el" style="font-size:var(--hf);line-height:1.15">{n}</span><strong style="font-size:15px">{q}</strong>{children}</h2>;
 function Cartas({ a, d, L }) {
   const s = a.state, mk = s.marcar, vis = L.filter((x) => a.passa()(x.c, x.q)), ex = mk ? [] : d.extras.map(carta).filter(Boolean).map((c) => ({ c, q: 1 })), exv = ex.filter((x) => a.passa()(x.c, 1)), tvv = mk ? [] : d.talvez.map(carta).filter(Boolean).map((c) => ({ c, q: 1 })).filter((x) => a.passa()(x.c, 1)), filtrando = a.nFiltros() > 0 || s.search.trim();
-  const ord = a.ordemDeck(), ld = (x) => d.cmd.includes(x.c.id) ? 0 : 1, grupos = GRUPOS.map((g) => [g, vis.filter((x) => grupo(x.c) === g).sort((x, y) => ld(x) - ld(y) || ord(x, y))]).filter((g) => g[1].length);
+  const ord = a.ordemDeck(), ld = (x) => d.cmd.includes(x.c.id) ? 0 : 1, lista = vis.slice().sort((x, y) => ld(x) - ld(y) || ord(x, y));
   return <><Etiqueta a={a} d={d} />{a.avisoF() && <p role="status" class="lb ac" style="padding:14px 20px">{a.avisoF()}</p>}
     {!d.cmd.length && <button class="lb f T" style="width:100%;height:130px;justify-content:center;gap:16px;font-size:44px" onClick={() => a.abrir('editar', { d: d.id })}><Icone i="mais" t={34} />Comandante</button>}
-    {grupos.map(([n, l]) => <section key={n}><Cab a={a} nome={n} q={soma(l)} /><Grade a={a} itens={l} modo={mk ? 'marcar' : 'deck'} /></section>)}
-    {filtrando && !grupos.length && !exv.length && !tvv.length && <p class="S" style="padding:40px 24px;font-size:24px">Nenhuma carta</p>}
+    <Pilha a={a} itens={lista} modo={mk ? 'marcar' : 'deck'} titulo="Cartas" />
+    {filtrando && !lista.length && !exv.length && !tvv.length && <p class="S" style="padding:40px 24px;font-size:24px">Nenhuma carta</p>}
     {!filtrando && !d.cards.length && <button class="lb f T" style="width:100%;height:160px;justify-content:center;gap:16px;font-size:44px" onClick={() => document.querySelector('[data-add]')?.focus()}><Icone i="mais" t={34} />Cartas</button>}
-    {!mk && (exv.length > 0 || !filtrando) && <section><Cab a={a} nome="Extras" q={exv.length}><span role="img" aria-label="Cartas físicas" class="f mut p13" style="gap:6px"><Icone i="caixa" t={14} />{exv.reduce((n, x) => n + (s.dados.own[x.c.id] || 0), 0)}</span></Cab><Grade a={a} itens={exv} modo="deck" />{!filtrando && <Extras a={a} d={d} />}</section>}
-    {!mk && tvv.length > 0 && <section class="lt"><Cab a={a} nome="Talvez" q={tvv.length} /><Grade a={a} itens={tvv} modo="talvez" /></section>}
+    {!mk && (exv.length > 0 || !filtrando) && <section><Cab a={a} nome="Extras" q={exv.length}><span role="img" aria-label="Cartas físicas" class="f mut p13" style="gap:6px"><Icone i="caixa" t={14} />{exv.reduce((n, x) => n + (s.dados.own[x.c.id] || 0), 0)}</span></Cab><Itens a={a} itens={exv} modo="deck" />{!filtrando && <Extras a={a} d={d} />}</section>}
+    {!mk && tvv.length > 0 && <section class="lt"><Cab a={a} nome="Talvez" q={tvv.length} /><Itens a={a} itens={tvv} modo="talvez" /></section>}
     <div style="height:240px" /></>;
 }
 
@@ -72,10 +72,10 @@ export function Deck({ a }) {
   const d = a.deck(), s = a.state, { m } = a, L = itens(d), mini = s.rolou || s.pref.dens === 'comp', n = total(d), pode = n >= TAMANHO[d.fmt] * .6 && d.cmd.length > 0, v = s.view;
   return <><Topo a={a} d={d} L={L} mini={mini} />
     <nav aria-label="Seções do deck" class="lb x0" style={`height:${m ? 50 : 54}px;display:${m ? 'grid;grid-template-columns:repeat(4,1fr)' : 'flex;align-items:stretch'}`}>{ABAS.map(([k, t, ic]) => <button key={k} class={`cen lr ${v === k ? 'liga' : ''}`} aria-pressed={v === k} aria-label={t} title={t} style={m ? '' : 'width:84px'} onClick={() => a.irDeck(d.id, k)}><Icone i={ic} t={24} /></button>)}
-      {!m && <>{s.marcar && <span class="ac" style="align-self:center;padding:0 24px;font-weight:700">Oathbreaker {a.ficam().n}/60</span>}<div class="ll" style="margin-left:auto;display:flex">{v === 'cartas' && <Botao i="comparar" class="lr" fn={() => a.abrir('comparar', { d: d.id })}>Comparar</Botao>}{v === 'cartas' && <Botao i="baixar" class="lr" fn={() => a.importar(d.id)}>Importar</Botao>}{(v === 'cartas' || (v !== 'notas' && pode)) && <Botao i="compartilhar" fn={() => a.compartilhar(v)}>Compartilhar</Botao>}</div></>}</nav>
+      {!m && <>{s.marcar && <span class="ac" style="align-self:center;padding:0 24px;font-weight:700">Oathbreaker {a.ficam().n}/60</span>}<div class="ll" style="margin-left:auto;display:flex">{v === 'cartas' && !s.marcar && <BotaoExibir a={a} class="lr" />}{v === 'cartas' && <Botao i="comparar" class="lr" fn={() => a.abrir('comparar', { d: d.id })}>Comparar</Botao>}{v === 'cartas' && <Botao i="baixar" class="lr" fn={() => a.importar(d.id)}>Importar</Botao>}{(v === 'cartas' || (v !== 'notas' && pode)) && <Botao i="compartilhar" fn={() => a.compartilhar(v)}>Compartilhar</Botao>}</div></>}</nav>
     <div class="x1 rol entra" key={d.id + v} tabIndex={0} aria-label="Conteúdo do deck" onScroll={(e) => { const y = e.currentTarget.scrollTop, alto = e.currentTarget.scrollHeight - e.currentTarget.clientHeight; if (!s.rolou && y > 70 && alto > 500) a.setState({ rolou: true }); else if (s.rolou && y < 6) a.setState({ rolou: false }); }}>
       {v === 'cartas' && <Cartas a={a} d={d} L={L} />}{v === 'graficos' && <Graficos a={a} d={d} L={L} />}{v === 'notas' && <Notas a={a} d={d} />}{v === 'simulacao' && (pode ? <Simulacao a={a} d={d} /> : <p class="T" style="padding:48px 24px;font-size:56px">{d.cmd.length ? 'Faltam ' + (TAMANHO[d.fmt] - n) + ' cartas' : 'Falta o comandante'}</p>)}
     </div>
-    {m && v !== 'notas' && <div class="f lt x0 pe">{v === 'cartas' ? <><Baixo i="filtro" fn={() => a.abrir('filtros')}>Filtros{a.nFiltros() ? ` ${a.nFiltros()}` : ''}</Baixo>{s.marcar ? <strong class="x1 prin cen" style="height:60px;flex:3">Oathbreaker {a.ficam().n}/60</strong> : <><Baixo i="baixar" fn={() => a.importar(d.id)}>Importar</Baixo><Baixo i="comparar" fn={() => a.abrir('comparar', { d: d.id })}>Comparar</Baixo><Baixo i="compartilhar" fn={() => a.compartilhar(v)}>Lista</Baixo></>}</> : <>{v !== 'simulacao' && <Botao i="filtro" class="x1" style="min-height:56px;padding:0 8px" fn={() => a.abrir('filtros')}>Filtros{a.nFiltros() ? ` (${a.nFiltros()})` : ''}</Botao>}{pode && <Botao i="compartilhar" prin class="x1" style="min-height:56px" fn={() => a.compartilhar(v)}>Compartilhar</Botao>}</>}</div>}</>;
+    {m && v !== 'notas' && <div class="f lt x0 pe">{v === 'cartas' ? <><Baixo i="filtro" fn={() => a.abrir('filtros')}>Filtros{a.nFiltros() ? ` ${a.nFiltros()}` : ''}</Baixo>{s.marcar ? <strong class="x1 prin cen" style="height:60px;flex:3">Oathbreaker {a.ficam().n}/60</strong> : <><Baixo i="exibir" fn={() => a.abrir('exibir')}>Exibir</Baixo><Baixo i="baixar" fn={() => a.importar(d.id)}>Importar</Baixo><Baixo i="comparar" fn={() => a.abrir('comparar', { d: d.id })}>Comparar</Baixo><Baixo i="compartilhar" fn={() => a.compartilhar(v)}>Lista</Baixo></>}</> : <>{v !== 'simulacao' && <Botao i="filtro" class="x1" style="min-height:56px;padding:0 8px" fn={() => a.abrir('filtros')}>Filtros{a.nFiltros() ? ` (${a.nFiltros()})` : ''}</Botao>}{pode && <Botao i="compartilhar" prin class="x1" style="min-height:56px" fn={() => a.compartilhar(v)}>Compartilhar</Botao>}</>}</div>}</>;
 }
 export { cabe, Regra };

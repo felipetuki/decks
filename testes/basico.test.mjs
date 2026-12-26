@@ -112,9 +112,9 @@ test('nome de carta ganha do nome de uma face; parecidas respeitam o alvo', asyn
   Object.assign(db, antes);
 });
 test('coleções de salvas vão e voltam da planilha', () => {
-  const s = c('Sol Ring').id, h = c('Harmonize').id, d = { ...X.vazio(), saved: [s, h], listas: [{ id: 'abc', name: 'Trocas' }, { id: 'abd', name: 'Vazia' }], naLista: { compras: [h], abc: [h, s] } };
-  const v = X.montar(X.deAbas(X.paraAbas(X.achatar(d)))); assert.deepEqual([v.saved, v.listas, v.naLista], [d.saved, d.listas, d.naLista]);
+  const s = c('Sol Ring').id, h = c('Harmonize').id, d = { ...X.vazio(), saved: [s, h], listas: [{ id: 'abc', name: 'Trocas' }, { id: 'abd', name: 'Vazia', compra: true }], naLista: { compras: [h], abc: [h, s] }, qtd: { compras: { [h]: 3 } } };
+  const v = X.montar(X.deAbas(X.paraAbas(X.achatar(d)))); assert.deepEqual([v.saved, v.listas, v.naLista, v.qtd], [d.saved, d.listas, d.naLista, d.qtd]);
   assert.deepEqual(X.montar(X.deAbas({ Salvas: [['Carta', 'Ordem', 'id_carta'], ['Sol Ring', '1', s]] })).saved, [s]);
   const m = X.montar(X.deAbas({ Salvas: [['Carta', 'Lista'], ['Sol Ring', 'compras'], ['Harmonize', 'Minha lista']] })); assert.deepEqual([m.naLista.compras, m.listas[0].name], [[s], 'Minha lista']);
-  assert.deepEqual(D.compras([], {}, false, [s]).l.map((x) => [x.c.id, x.q]), [[s, 1]]);
+  assert.deepEqual(D.compras([D.novoDeck({ cards: [[s, 1], [h, 1]] })], { [h]: 1 }).l.map((x) => [x.c.id, x.q]), [[s, 1]]);
 });
