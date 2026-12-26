@@ -23,7 +23,7 @@ const Atalho = ({ i, fora, n, children, ...r }) => { const E = fora ? 'a' : 'but
 const guardadas = new Map();
 function versoes(c, l) {
   const k = c.id + l, busca = (x) => fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent('oracleid:' + c.id + x)}&unique=art&order=released`).then((r) => r.ok ? r.json() : r.status === 404 ? { data: [] } : Promise.reject());
-  if (!guardadas.has(k)) guardadas.set(k, busca(l === 'pt' ? ' lang:pt' : '').then((r) => l === 'pt' && r.data.length < 2 ? busca('') : r).then((r) => r.data.map((x) => { const f = x.card_faces?.[0], u = x.image_uris || f?.image_uris; return u && x.image_status !== 'missing' ? { i: x.id, v: +u.normal.split('?')[1] || 0, a: x.artist || f?.artist || '', s: x.set, n: x.set_name, u: x.collector_number, r: ['common', 'uncommon', 'rare', 'mythic'].indexOf(x.rarity), ic: x.set } : null; }).filter(Boolean)).catch(() => { guardadas.delete(k); return []; }));
+  if (!guardadas.has(k)) guardadas.set(k, busca(l === 'pt' ? ' lang:pt' : '').then((r) => l === 'pt' && r.data.length < 2 ? busca('') : r).then((r) => r.data.map((x) => { const f = x.card_faces?.[0], u = x.image_uris || f?.image_uris; return u && x.image_status !== 'missing' ? { i: x.id, v: +u.normal.split('?')[1] || 0, a: x.artist || f?.artist || '', s: x.set, n: x.set_name, u: x.collector_number, r: ['common', 'uncommon', 'rare', 'mythic'].indexOf(x.rarity), p: +(x.prices?.usd || x.prices?.usd_foil) || 0 } : null; }).filter(Boolean)).catch(() => { guardadas.delete(k); return []; }));
   return guardadas.get(k);
 }
 export function Detalhe({ a, j }) {
@@ -34,7 +34,7 @@ export function Detalhe({ a, j }) {
   const um = d && carta(d.cmd[0]), podeCmd = d && !c.propria && (lider || (q > 0 && (podeLiderar(c, d.fmt) || (um && fazPar(um, c, d.fmt) && (d.fmt !== 'Oathbreaker' || cabe(c, um.ident))))));
   const V = vi > 0 ? vs[vi] : null, cv = V ? comVersao(c, V) : c, ed = impressao(cv), gera = c.terreno ? [...'WUBRGC'].filter((k) => c.gera.includes(k)) : [];
   const cu = (c.custo || '').split(' // ').filter(Boolean);
-  const preco = c.usd ? 'US$ ' + c.usd.toFixed(2).replace('.', ',') : c.eur ? '€ ' + c.eur.toFixed(2).replace('.', ',') : '', chave = !!d && (d.chave || []).includes(c.id), talvez = !!d && d.talvez.includes(c.id);
+  const preco = cv.usd ? 'US$ ' + cv.usd.toFixed(2).replace('.', ',') : cv.eur ? '€ ' + cv.eur.toFixed(2).replace('.', ',') : '', chave = !!d && (d.chave || []).includes(c.id), talvez = !!d && d.talvez.includes(c.id);
   const fichas = c.fichas.map((i) => db.todas[i]).filter(Boolean);
   const nv = vs.length, vai = (n) => { const k = (n + nv) % nv; setVi(k); setPg(Math.floor(k / 5)); }, pgs = Math.ceil(nv / 5), Seta = ({ d, r, fn, h }) => <button class="cen x0" style={`width:${m ? 48 : 32}px;height:${h}px`} aria-label={r} title={r} onClick={fn}><Icone i={d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} t={m ? 28 : 18} /></button>;
   const grande = <div onDblClick={() => a.copiarImg(cv, lado)} style={`touch-action:manipulation;width:${m ? 'min(62vw / var(--z),260px)' : '100%'}`}><Carta c={cv} tam="display" lado={lado} cedo role="img" aria-label={'Imagem da carta ' + nome(c)} /></div>;
