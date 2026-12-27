@@ -4,7 +4,7 @@
 html { background: var(--bg, #0b0b0c); -webkit-text-size-adjust: 100%; }
 body { margin: 0; overflow: hidden; }
 h1, h2, p { margin: 0; font-weight: 400; }
-button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
 button:disabled { opacity: .4; cursor: default; }
 input, textarea { min-width: 0; border: 0; border-radius: 0; outline: 0; padding: 0; background: none; color: inherit; font: inherit; }
 textarea { resize: none; display: block; }
@@ -97,7 +97,7 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .mural > * { box-shadow: 0 0 0 1px var(--line2); }
 .peca .carta { border-radius: 0; background: #0b0b0c; } .peca .carta .vaz { background: var(--raise); padding: 8px; }
 .peca .proibida { position: absolute; left: 0; right: 0; top: 0; padding: 2px; background: var(--proibida); }
-.m .toca { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; } .m .toca img { pointer-events: none; }
+.m .toca { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: pan-x pan-y; } .m .toca img { pointer-events: none; }
 
 /* seleção de várias, como no Google Fotos: a carta encolhe e a bolinha acende */
 .bola { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #ededeb; background: rgba(11, 11, 12, .45); color: #0b0b0c; } .bola.on { background: var(--accent); border-color: var(--accent); color: var(--on); }
@@ -129,3 +129,6 @@ button:active:not(:disabled, .fundo, .sem) { opacity: .6; transition-duration: 0
 /* carta ampliada */
 .amplia { position: absolute; inset: 0; z-index: 6; outline: 0; background: rgba(5, 5, 6, .94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; cursor: zoom-out; }
 .amplia > div { position: relative; } .amplia .nitida { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4.75% / 3.4%; opacity: 0; transition: opacity .18s; } .amplia .nitida.ve { opacity: 1; }
+
+/* no celular, a pinça não dá zoom na página (o tamanho do texto fica em Opções) */
+@media (pointer: coarse) { html, body { touch-action: pan-x pan-y; } }
