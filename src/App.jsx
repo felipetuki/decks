@@ -10,10 +10,11 @@ import { lerDados, gravarDados, lerPref, gravarPref, conexao, conectar, sincroni
 import { copiarCarta, copiarTexto, textoDaCarta, salvarArquivo } from './lib/copiar.js';
 import { Atalhos } from './telas/Atalhos.jsx';
 import { Barra, Varias, entre, frase } from './telas/Selecao.jsx';
+import { filtra, alterna, funcoesDe } from './lib/filtro.js';
 import { gestoVoltar } from './lib/gesto.js';
 import { Topo, Achadas } from './telas/Topo.jsx';
 import { Inicio } from './telas/Inicio.jsx';
-import { Deck, custoK, Cab } from './telas/Deck.jsx';
+import { Deck, Cab } from './telas/Deck.jsx';
 import { Filtros, Alca } from './telas/Filtros.jsx';
 import { Exibir, Pilha, BotaoExibir } from './telas/Exibir.jsx';
 import { comparador, VIS } from './lib/ordem.js';
@@ -212,7 +213,7 @@ export class App extends Component {
 
   // ---- filtros
   nFiltros() { const F = this.state.F; return (F.diag ? 1 : 0) + F.cor.length + F.custo.length + F.rar.length + F.inv.length + F.marca.length + Object.values(F.sel).reduce((n, x) => n + x.length, 0); }
-  flipF(k, v) { this.setState({ F: { ...this.state.F, [k]: sem(this.state.F[k], v) }, lim: 60 }); }
+  flipF(k, v) { this.setState({ F: { ...this.state.F, [k]: alterna(this.state.F[k], v, k, this.state.page === 'deck') }, lim: 60 }); }
   flipSel(k, v) { const F = this.state.F; this.setState({ F: { ...F, sel: { ...F.sel, [k]: sem(F.sel[k], v) } }, lim: 60 }); }
   limparF() { this.setState({ F: F0(), lim: 60 }); }
   abrirLista(k) { this.setState({ aberto: k }); if (k === 'arte' && !db.arte) carregaArte().then(this.avisa); }
@@ -220,18 +221,20 @@ export class App extends Component {
   ctx() { const s = this.state, D = s.dados; return { tags: (c) => this.tagsDe(c).map((t) => t.name), nota: (c) => D.notes[c.id] || '', tenho: (c) => D.own[c.id] || 0, salva: (c) => guardada(D, c.id), chave: (c) => s.page === 'deck' && !!this.deck()?.chave?.includes(c.id), avisa: this.avisa }; }
   FQ() { const s = this.state; return this.memo('fq', [s.searchD, s.dados, s.d, s.vz], () => consulta(s.searchD, this.ctx())); }
   avisoF() { return this.state.searchD.trim() ? this.FQ().warn.join('. ') : ''; }
-  passa() { const s = this.state, D = s.dados; return this.memo('passa', [s.F, D, s.searchD, s.d, s.page, s.vz], () => { const F = s.F, q = this.FQ(), S = F.sel, T = S.tags.map((t) => new Set(D.tagged[t] || [])), A = db.arte ? S.arte.map((i) => cartasDaTag(db.arte, i)) : [], R = [];
-    const ch = new Set(s.page === 'deck' ? this.deck()?.chave : []), dg = F.diag && s.page === 'deck' && linhaDo(this.deck(), F.diag); if (dg) { const no = new Set(dg.cartas.map((x) => x.c.id)); R.push((c) => no.has(c.id)); }
-    if (F.cor.length) R.push((c) => { const k = c.cores || (c.terreno ? c.ident : ''); return k ? [...k].some((x) => F.cor.includes(x)) : F.cor.includes('C'); }); if (F.custo.length) R.push((c) => !c.terreno && F.custo.includes(custoK(c))); if (F.rar.length) R.push((c) => F.rar.includes(c.rar)); if (F.inv.length) R.push((c, n) => (F.inv.includes('tenho') && D.own[c.id] > 0) || (F.inv.includes('faltam') && !c.ficha && (D.own[c.id] || 0) < (n || 1)));
-    if (F.marca.length) R.push((c) => (F.marca.includes('salvas') && guardada(D, c.id)) || (F.marca.includes('notas') && !!D.notes[c.id]) || (F.marca.includes('chave') && ch.has(c.id))); if (S.tipo.length) R.push((c) => tipos(c).some((x) => S.tipo.includes(x))); if (S.sub.length) R.push((c) => subtipos(c).some((x) => S.sub.includes(x))); if (S.fun.length) R.push((c) => S.fun.includes(c.fun)); if (T.length) R.push((c) => T.some((x) => x.has(c.id))); if (S.chave.length) R.push((c) => c.chaves.some((x) => S.chave.includes(x))); if (S.set.length) R.push((c) => S.set.includes(c.setNome)); if (A.length) R.push((c) => A.some((x) => x.has(c.i))); if (s.searchD.trim()) R.push(q.fn);
+  passa() { return this.passaF('passa', ''); }
+  // "livre" é a lista que está sendo aberta e em que vale qualquer um dos marcados: ela não esconde as próprias opções
+  passaF(nome, livre) { const s = this.state, D = s.dados; return this.memo(nome, [s.F, D, s.searchD, s.d, s.page, s.vz], () => { const F = livre ? { ...s.F, sel: { ...s.F.sel, [livre]: [] } } : s.F, dk = s.page === 'deck' ? this.deck() : null, ch = new Set(dk?.chave), dg = F.diag && dk && linhaDo(dk, F.diag);
+    const R = filtra(F, { tags: F.sel.tags.map((t) => new Set(D.tagged[t] || [])), artes: db.arte ? F.sel.arte.map((i) => cartasDaTag(db.arte, i)) : [], tem: (c) => D.own[c.id] || 0, salva: (c) => guardada(D, c.id), nota: (c) => !!D.notes[c.id], chave: (c) => ch.has(c.id) });
+    if (dg) { const no = new Set(dg.cartas.map((x) => x.c.id)); R.push((c) => no.has(c.id)); } if (s.searchD.trim()) R.push(this.FQ().fn);
     return (c, n) => R.every((f) => f(c, n)); }); }
   listas() { const s = this.state, dk = s.page === 'deck' ? this.deck() : null, base = () => this.memo('base', [dk], () => dk ? [...itens(dk), ...[...dk.extras, ...dk.talvez].map(carta).filter(Boolean).map((c) => ({ c, q: 1 }))] : db.todas.map((c) => ({ c, q: 1 })));
-    const conta = (k, de, rot, extra) => () => this.memo('op_' + k, [dk, s.pref.lingua, db.pronto], () => { const n = new Map(); base().forEach(({ c, q }) => de(c).forEach((v) => n.set(v, (n.get(v) || 0) + q))); return [...n].map(([v, q]) => ({ v, n: q, nome: rot(v), b: semAcento(v + ' ' + rot(v) + ' ' + (extra ? extra(v) : '')) })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')); });
+    // cada opção mostra quantas cartas sobram com ela somada ao que já está marcado; as que zerariam somem
+    const conta = (k, de, rot, extra) => () => this.memo('op_' + k, [dk, s.pref.lingua, db.pronto, s.F, s.dados, s.searchD, s.vz], () => { const n = new Map(), f = k === 'set' ? this.passaF('passaSet', 'set') : this.passa(); base().forEach(({ c, q }) => f(c, q) && de(c).forEach((v) => n.set(v, (n.get(v) || 0) + q))); return [...n].map(([v, q]) => ({ v, n: q, nome: rot(v), b: semAcento(v + ' ' + rot(v) + ' ' + (extra ? extra(v) : '')) })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')); });
     const pt = s.pref.lingua === 'pt', id = (x) => x, R = Object.fromEntries(s.dados.tags.map((t) => [t.id, t.name])), rArte = (i) => db.arte ? db.arte.t[i][1] : '', inv = this.inv ||= Object.entries(ARTEPT).reduce((o, [a, b]) => ({ ...o, [b]: (o[b] || '') + ' ' + a }), {});
-    return [{ k: 'tipo', n: 'Tipo', i: 'tipo', rot: tipoPt, op: conta('tipo', tipos, tipoPt) }, { k: 'sub', n: 'Subtipo', i: 'criatura', rot: subPt, op: conta('sub', subtipos, subPt, (v) => db.sub[v] || '') }, { k: 'fun', n: 'Categoria', i: 'grade', rot: (v) => FUNCOES[v], op: conta('fun', (c) => c.ficha ? [] : [c.fun], (v) => FUNCOES[v]) },
-      { k: 'tags', n: 'Tags', i: 'tag', rot: (v) => R[v] || '', op: () => { const tem = new Set(base().map((x) => x.c.id)); return this.tagsVisiveis().map((t) => ({ v: t.id, nome: t.name, n: (s.dados.tagged[t.id] || []).filter((x) => tem.has(x)).length, b: semAcento(t.name) })); } },
+    return [{ k: 'tipo', n: 'Tipo', i: 'tipo', rot: tipoPt, op: conta('tipo', tipos, tipoPt) }, { k: 'sub', n: 'Subtipo', i: 'criatura', rot: subPt, op: conta('sub', subtipos, subPt, (v) => db.sub[v] || '') }, { k: 'fun', n: 'Categoria', i: 'grade', rot: (v) => FUNCOES[v], op: conta('fun', funcoesDe, (v) => FUNCOES[v]) },
+      { k: 'tags', n: 'Tags', i: 'tag', rot: (v) => R[v] || '', op: () => { const f = this.passa(), tem = new Set(base().filter((x) => f(x.c, x.q)).map((x) => x.c.id)); return this.tagsVisiveis().map((t) => ({ v: t.id, nome: t.name, n: (s.dados.tagged[t.id] || []).filter((x) => tem.has(x)).length, b: semAcento(t.name) })); } },
       { k: 'chave', n: 'Habilidade', i: 'M13 3 5 14h6l-1 7 9-12h-6z', rot: (v) => pt ? CHAVEPT[v] || v : v, op: conta('chave', (c) => c.chaves, pt ? (v) => CHAVEPT[v] || v : id, (v) => CHAVEPT[v] || '') }, { k: 'set', n: 'Coleção', i: 'deck', rot: id, op: conta('set', (c) => c.setNome ? [c.setNome] : [], id) },
-      { k: 'arte', n: 'Ilustração', i: 'arte', rot: rArte, espera: !db.arte, op: () => !db.arte ? [] : this.memo('op_arte', [db.arte, dk], () => { const no = dk && new Set(base().map((x) => x.c.i)); return db.arte.t.map((t, i) => { let n = t[4].length; if (no) { n = 0; cartasDaTag(db.arte, i).forEach((x) => { if (no.has(x)) n++; }); } return { v: i, nome: t[1], n, b: semAcento(t[1] + ' ' + t[2].join(' ') + (inv[t[0]] || '')) }; }).filter((x) => x.n || (!dk && db.arte.t[x.v][3].length)).sort((a, b) => b.n - a.n); }) }]; }
+      { k: 'arte', n: 'Ilustração', i: 'arte', rot: rArte, espera: !db.arte, op: () => !db.arte ? [] : this.memo('op_arte', [db.arte, dk, ...(dk ? [s.F, s.dados, s.searchD, s.vz] : [])], () => { const f = dk && this.passa(), no = dk && new Set(base().filter((x) => f(x.c, x.q)).map((x) => x.c.i)); return db.arte.t.map((t, i) => { let n = t[4].length; if (no) { n = 0; cartasDaTag(db.arte, i).forEach((x) => { if (no.has(x)) n++; }); } return { v: i, nome: t[1], n, b: semAcento(t[1] + ' ' + t[2].join(' ') + (inv[t[0]] || '')) }; }).filter((x) => x.n || (!dk && db.arte.t[x.v][3].length)).sort((a, b) => b.n - a.n); }) }]; }
   galeria() { const s = this.state, f = this.passa(), o = this.FQ().opt; return this.memo('gal', [f, o, s.pref.lingua, this.vis()], () => { const l = db.todas.filter((c) => f(c, 1)); return ordena(l, o, comparador(this.vis())); }); }
   // na busca, "Mais usadas" quer dizer as que mais combinam com o que foi escrito
   emOrdem(l) { const v = this.vis(), q = this.achadas().avancada && /(^|\s)order:/i.test(this.state.qqD); return this.memo('emOrdem', [l, v, this.state.pref.lingua], () => q || v.ordem === 'uso' ? (v.desc && !q ? l.slice().reverse() : l) : l.slice().sort(comparador(v))); }
@@ -240,7 +243,7 @@ export class App extends Component {
 
   // ---- buscas
   soltas(q, l) { const n = semAcento(q.trim()).replace(/\s+/g, ' '), pal = n.includes(' ') ? consulta(q).fn : null, r = []; l.forEach((c) => { let x = nota(c, n); if (x > 90 && pal && pal(c)) x = 7; if (x < 90) r.push([x + (c.ficha ? .4 : 0), c]); }); return r.sort((a, b) => a[0] - b[0] || a[1].rank - b[1].rank || a[1].nome.localeCompare(b[1].nome)).map((x) => x[1]); }
-  achadas() { const s = this.state, av = AVANCADA.test(s.qqD); return this.memo('ach', [s.qqD, s.subs, s.pref.lingua, s.vz, av ? s.dados : 0], () => { const q = s.qqD.trim(), P = av ? consulta(q, this.ctx()) : null, pool = s.subs.length ? db.todas.filter((c) => subtipos(c).some((x) => s.subs.includes(x))) : db.todas; let l = [];
+  achadas() { const s = this.state, av = AVANCADA.test(s.qqD); return this.memo('ach', [s.qqD, s.subs, s.pref.lingua, s.vz, av ? s.dados : 0], () => { const q = s.qqD.trim(), P = av ? consulta(q, this.ctx()) : null, pool = s.subs.length ? db.todas.filter((c) => s.subs.every((x) => subtipos(c).includes(x))) : db.todas; let l = [];
     if (av) l = ordena(pool.filter(P.fn), P.opt, (a, b) => a.rank - b.rank); else if (q) l = this.soltas(q, pool); else if (s.subs.length) l = pool.slice().sort((a, b) => a.rank - b.rank); const n = semAcento(q), subs = [];
     if (q && !av) { const k = this.memo('subs', [db.pronto], () => { const m = new Map(); db.todas.forEach((c) => subtipos(c).forEach((x) => m.set(x, (m.get(x) || 0) + 1))); return [...m]; }); k.forEach(([v, c]) => { if (!s.subs.includes(v) && (semAcento(v).startsWith(n) || semAcento(db.sub[v] || '').startsWith(n))) subs.push([v, c]); }); subs.sort((a, b) => b[1] - a[1]); }
     return { avancada: av, l, aviso: P ? P.warn.join('. ') : '', subs: subs.slice(0, this.m ? 4 : 6) }; }); }

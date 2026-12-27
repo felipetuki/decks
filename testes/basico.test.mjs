@@ -151,3 +151,14 @@ test('boosters: gera, sorteia sem repetir, respeita os pesos e guarda à parte',
   const ch = Object.fromEntries(B.chances(S, 'x-play').map((x) => [x.nome, x])); assert.ok(Math.abs(foil / N - .25) < .015); assert.ok(Math.abs(mit / N - ch['Mítica'].um) < .015, mit / N + ' ' + ch['Mítica'].um); assert.ok(Math.abs(ch['Mítica'].um - (.75 / 7 + .25)) < 1e-9); assert.equal(ch.Rara.nome, 'Rara');
   const c = B.daLista(cartas.get('x:1')), [V, muda] = B.guarda({ cartas: new Map(), conta: {} }, 'x-play', [[{ ...c, f: 0 }, { ...c, f: 1 }, { ...c, f: 0 }]]); assert.equal(V.cartas.get('id0').q, 2); assert.equal(V.cartas.get('id0*').q, 1); assert.equal(muda.size, 2); assert.equal(V.conta['x-play'], 1); assert.equal(B.emTexto(1 / 7), '14%'); assert.equal(B.emTexto(1 / 40), '1 a cada 40');
 });
+
+test('filtros: cada marca restringe mais, e a carta precisa ter todas', async () => {
+  const { filtra, alterna } = await import('../src/lib/filtro.js'), c = (tipo, cores, o = {}) => ({ tipo, cores, ident: cores, terreno: false, mv: 2, rar: 2, chaves: [], fun: 'B', funs: 'B', setNome: 'A', ...o });
+  const F = (o, sel) => ({ cor: [], custo: [], rar: [], inv: [], marca: [], ...o, sel: { tipo: [], sub: [], fun: [], tags: [], chave: [], set: [], arte: [], ...sel } }), x = { tags: [], artes: [], tem: () => 0, salva: () => true, nota: () => false, chave: () => false };
+  const ok = (f, k) => filtra(f, x).every((r) => r(k, 1)), len = c('Legendary Creature — Elf Druid', 'WBR'), cri = c('Creature — Elf Warrior', 'R'), inst = c('Legendary Instant', 'WB');
+  const cl = F({}, { tipo: ['Creature', 'Legendary'] }); assert.deepEqual([len, cri, inst].map((k) => ok(cl, k)), [true, false, false]);
+  const rbw = F({ cor: ['R', 'B', 'W'] }); assert.deepEqual([len, cri, inst].map((k) => ok(rbw, k)), [true, false, false]); assert.ok(ok(F({ cor: ['R'] }), cri)); assert.ok(ok(F({ cor: ['C'] }), c('Artifact', '')));
+  assert.deepEqual([len, cri].map((k) => ok(F({}, { sub: ['Elf', 'Druid'] }), k)), [true, false]); assert.ok(ok(F({ rar: [2, 3], custo: ['2', '3'] }), len)); assert.ok(ok(F({}, { set: ['A', 'B'] }), len)); assert.ok(!ok(F({ marca: ['salvas', 'notas'] }), len));
+  assert.ok(ok(F({}, { fun: ['A', 'C'] }), c('Sorcery', 'G', { fun: 'A', funs: 'AC' }))); assert.ok(!ok(F({}, { fun: ['A', 'C'] }), c('Sorcery', 'G', { fun: 'A', funs: 'A' })));
+  assert.deepEqual(alterna(['R', 'B'], 'C', 'cor'), ['C']); assert.deepEqual(alterna(['C'], 'R', 'cor'), ['R']); assert.deepEqual(alterna(['tenho'], 'faltam', 'inv', false), ['faltam']); assert.deepEqual(alterna(['tenho'], 'faltam', 'inv', true), ['tenho', 'faltam']);
+});
