@@ -140,3 +140,14 @@ test('versão escolhida vale por deck e por coleção, e volta igual da planilha
   const v = montar(m); assert.deepEqual(v.decks[0].ver, { c0: x, c1: x }); assert.deepEqual(v.verLista, { geral: { c1: x }, compras: { c2: x } });
   const w = deAbas(paraAbas(m)); for (const k in m) if (k[0] === 'v') assert.deepEqual(w[k], x, k);
 });
+
+test('boosters: gera, sorteia sem repetir, respeita os pesos e guarda à parte', async () => {
+  const G = await import('../scripts/boosters.mjs'), B = await import('../src/lib/boosters.js');
+  const k = (s, n, w, f = false) => ({ set: s, number: String(n), weight: w, foil: f }), cartas = new Map([...Array(20)].map((_, i) => ['x:' + (i + 1), ['id' + i, 1, 'C' + i, i < 10 ? 0 : i < 16 ? 1 : i < 19 ? 2 : 3, 'x', String(i + 1), '', i === 19 ? 'b' : '', 0]]));
+  const um = { name: 'Xis Play Booster', code: 'x-play', set_code: 'x', set_name: 'Xis', boosters: [{ sheets: { c: 7, u: 3, r: 1 }, weight: 3 }, { sheets: { c: 6, u: 3, r: 1, f: 1 }, weight: 1 }], sheets: { c: { cards: [...Array(10)].map((_, i) => k('x', i + 1, 1)) }, u: { cards: [...Array(6)].map((_, i) => k('x', i + 11, 1)) }, r: { cards: [k('x', 17, 2), k('x', 18, 2), k('x', 19, 2), k('x', 20, 1), k('x', 99, 5)] }, f: { cards: [k('x', 20, 1, true)] } } };
+  assert.ok(G.vale(um)); assert.ok(!G.vale({ ...um, code: 'x-prerelease' })); assert.ok(!G.vale({ ...um, code: 'x-arena' })); assert.equal(G.rotulo(um), 'Play'); assert.equal(G.rotulo({ ...um, name: 'Xis Theme Booster Black' }), 'Theme Black');
+  const falta = new Set(), S = JSON.parse(JSON.stringify(G.compacta([um], cartas, falta))); assert.deepEqual([...falta], ['x:99']);
+  let sem = 7, mit = 0, foil = 0; const rnd = () => (sem = sem * 16807 % 2147483647) / 2147483647, N = 20000; for (let i = 0; i < N; i++) { const p = B.abre(S, 'x-play', rnd); assert.equal(p.length, 11); const nf = p.filter((c) => !c.f); assert.equal(new Set(nf.map((c) => c.n)).size, nf.length); if (p.some((c) => c.r === 3)) mit++; if (p.some((c) => c.f)) foil++; }
+  const ch = Object.fromEntries(B.chances(S, 'x-play').map((x) => [x.nome, x])); assert.ok(Math.abs(foil / N - .25) < .015); assert.ok(Math.abs(mit / N - ch['Mítica'].um) < .015, mit / N + ' ' + ch['Mítica'].um); assert.ok(Math.abs(ch['Mítica'].um - (.75 / 7 + .25)) < 1e-9); assert.equal(ch.Rara.nome, 'Rara');
+  const c = B.daLista(cartas.get('x:1')), [V, muda] = B.guarda({ cartas: new Map(), conta: {} }, 'x-play', [[{ ...c, f: 0 }, { ...c, f: 1 }, { ...c, f: 0 }]]); assert.equal(V.cartas.get('id0').q, 2); assert.equal(V.cartas.get('id0*').q, 1); assert.equal(muda.size, 2); assert.equal(V.conta['x-play'], 1); assert.equal(B.emTexto(1 / 7), '14%'); assert.equal(B.emTexto(1 / 40), '1 a cada 40');
+});

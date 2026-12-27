@@ -63,3 +63,7 @@ npm test
 ## Créditos
 
 Dados e imagens das cartas: [Scryfall](https://scryfall.com). Magic: The Gathering é © Wizards of the Coast. Este é um projeto de fã, sem vínculo com as duas empresas. Fontes League Gothic, Sometype Mono e Libre Caslon Condensed, todas com licença SIL OFL.
+
+## Boosters (só por diversão)
+
+Em Opções → **Abrir boosters**. É uma área à parte: a coleção virtual fica em um banco separado do navegador e não entra nos decks, no backup nem no Drive. O conteúdo e os pesos de cada booster vêm de [magic-sealed-data](https://github.com/taw/magic-sealed-data) e as cartas, do Scryfall; `scripts/boosters.mjs` junta os dois toda semana.

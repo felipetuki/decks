@@ -15,6 +15,8 @@ async function imagem(req) {
 }
 self.addEventListener('fetch', (e) => {
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET') return;
+  // as imagens do simulador de boosters não ocupam o lugar das dos seus decks
+  if (u.hash === '#b') return;
   if (/^(cards|svgs)\.scryfall\.io$/.test(u.hostname)) { if (!u.pathname.startsWith('/png/')) e.respondWith(imagem(q)); return; }
   if (u.origin !== location.origin) return; const base = new URL('./', location.href).pathname; if (!u.pathname.startsWith(base)) return;
   if (q.mode === 'navigate') e.respondWith(redePrimeiro(q, SITE, new URL('./', location.href).href));

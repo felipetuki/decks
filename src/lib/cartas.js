@@ -18,7 +18,7 @@ function abre(r, i, p) {
   return c;
 }
 // a data no endereço faz o navegador guardar cada versão sem misturar uma com a outra
-const json = async (n) => { const r = await fetch(new URL('./dados/' + n + (db.info ? '?v=' + encodeURIComponent(db.info.data) : ''), document.baseURI)); if (!r.ok) throw new Error(n + ': ' + r.status); return r.json(); };
+export const json = async (n) => { const r = await fetch(new URL('./dados/' + n + (db.info ? '?v=' + encodeURIComponent(db.info.data) : ''), document.baseURI)); if (!r.ok) throw new Error(n + ': ' + r.status); return r.json(); };
 
 export async function carrega() {
   db.info = null; const info = await json('info.json'); db.info = info;

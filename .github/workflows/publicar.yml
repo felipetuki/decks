@@ -37,7 +37,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: public/dados
-          key: cartas-${{ steps.semana.outputs.n }}-${{ hashFiles('scripts/cartas.mjs') }}
+          key: cartas-${{ steps.semana.outputs.n }}-${{ hashFiles('scripts/cartas.mjs', 'scripts/boosters.mjs') }}
       - name: Baixar cartas do Scryfall
         if: steps.cartas.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         run: npm run cartas

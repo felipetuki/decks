@@ -29,7 +29,9 @@ import { Similares } from './telas/Similares.jsx';
 import { Botao, caixa } from './telas/Pecas.jsx';
 
 const F0 = () => ({ diag: null, cor: [], custo: [], rar: [], inv: [], marca: [], sel: { tipo: [], sub: [], fun: [], tags: [], chave: [], set: [], arte: [] } });
-const JAN = { ver: Detalhe, ampliada: Ampliada, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar, atalhos: Atalhos, varias: Varias };
+const JAN = { ver: Detalhe, ampliada: Ampliada, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar, atalhos: Atalhos, varias: Varias, pacote: () => null, virtual: () => null };
+// o simulador de boosters é uma área à parte: só carrega quando alguém entra nele
+let Simulador; const carregaSimulador = () => import('./telas/Boosters.jsx').then((x) => { Simulador = x.Boosters; });
 const VIEWS = ['cartas', 'graficos', 'simulacao', 'notas'];
 const id0 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const sem = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
@@ -95,7 +97,7 @@ export class App extends Component {
   async carregar() { this.setState({ falha: '' }); try { await carrega(); if (this.state.page === 'deck' && !this.deck()) this.setState({ page: 'inicio' }); this.setState({ pronto: true }); this.sincronizar(); setTimeout(() => this.guardarRegras(), 5000); } catch { this.setState({ falha: 'As cartas não carregaram' }); } }
   // deixa as regras e as funções das cartas dos seus decks prontas para consultar sem internet
   async guardarRegras() { if (navigator.onLine === false || navigator.connection?.saveData) return; const p = new Set(this.state.dados.decks.flatMap((d) => itens(d)).filter((x) => x.c.nregras).map((x) => x.c.id.slice(0, 2))); for (const x of p) await pedacoRegras(x).catch(() => {}); if (p.size) await carregaFuncoes(); }
-  lerRota() { const [p, d, v] = location.hash.replace(/^#\/?/, '').split('/'); if (['galeria', 'keywords', 'salvas'].includes(p)) return { page: p, d: null, view: 'cartas' }; if (p === 'deck') return { page: 'deck', d: decodeURIComponent(d || ''), view: VIEWS.includes(v) ? v : 'cartas' }; return { page: 'inicio', d: null, view: 'cartas' }; }
+  lerRota() { const [p, d, v] = location.hash.replace(/^#\/?/, '').split('/'); if (['galeria', 'keywords', 'salvas'].includes(p)) return { page: p, d: null, view: 'cartas' }; if (p === 'boosters') return { page: p, d: decodeURIComponent(d || ''), view: 'cartas' }; if (p === 'deck') return { page: 'deck', d: decodeURIComponent(d || ''), view: VIEWS.includes(v) ? v : 'cartas' }; return { page: 'inicio', d: null, view: 'cartas' }; }
   mudouRota(s) { const r = this.lerRota(); if (r.page === 'deck' && !s.dados.decks.some((x) => x.id === r.d)) Object.assign(r, { page: 'inicio', d: null }); if (r.page === s.page && r.d === s.d && r.view === s.view) return {}; return { ...r, sel: null, rolou: false, lim: 60, abre: {}, mata: null, ...(r.page === s.page && r.d === s.d ? {} : { F: F0(), fq: {}, aberto: '', search: '', searchD: '', marcar: false, dk: '', dkD: '', dkA: false, exQ: '', exA: false }), ...(r.view !== 'cartas' ? { marcar: false } : {}) }; }
   ir(h) { const alvo = '#/' + h; if (this.state.janelas.length || this.state.sel) history.replaceState({ n: 0 }, '', alvo); else if (location.hash !== alvo) history.pushState({ n: 0 }, '', alvo); this.setState((s) => ({ janelas: [], sel: null, ...this.mudouRota(s), ...(h === '' ? { qq: '', qqD: '', subs: [], ajuda: false } : {}) })); }
   irDeck(d, v = 'cartas') { this.ir('deck/' + encodeURIComponent(d) + (v === 'cartas' ? '' : '/' + v)); }
@@ -118,6 +120,7 @@ export class App extends Component {
   passo(grupo) { if (this.antes) return; this.antes = this.state.dados; setTimeout(() => { const a = this.antes; this.antes = null; this.guardaHist(anotar(this.hist, mudanca(a, this.state.dados), grupo)); }, 0); }
   guardaHist(h) { if (h === this.hist) return; this.hist = h; gravarHistorico(h); this.setState((s) => ({ vh: s.vh + 1 })); }
   andar(volta) {
+    if (this.state.page === 'boosters') return;
     const { atras, frente } = this.hist, de = volta ? atras : frente, x = de[de.length - 1]; if (!x) return;
     const id = Object.keys(x.p).map((k) => /^[dcemk]\//.test(k) && k.split('/')[1]).find(Boolean), nm = (d) => (d.decks.find((k) => k.id === id) || {}).name, antes = this.state.dados, novo = aplicarMudanca(antes, x.p, volta ? 0 : 1); this.troca(novo);
     this.guardaHist(volta ? { atras: atras.slice(0, -1), frente: [...frente, x] } : { atras: [...atras, x], frente: frente.slice(0, -1) });
@@ -250,6 +253,7 @@ export class App extends Component {
     const s = this.state, t = this.tema(), D = DENSIDADE[s.pref.dens][this.m ? 'm' : 'd'], v = Object.entries({ bg: t.bg, raise: t.raise, line: t.line, line2: t.line2, text: t.text, muted: t.muted, soft: t.soft, on: t.on, proibida: s.pref.tema === 'dia' ? '#c4200f' : '#ff5a47', accent: t.a, sel: t.b, cols: this.colunas(), pad: D.pad, head: D.head, hf: D.hf, row: D.row, z: this.z, lado: this.lado + 'px' }).map(([k, x]) => `--${k}:${x}`).join(';') + (this.z === 1 ? '' : ';zoom:' + this.z);
     if (document.documentElement.style.background !== t.bg) { document.documentElement.style.background = t.bg; document.querySelector('meta[name=theme-color]').content = t.bg; }
     if (!s.pronto) return <div class="app" style={v}>{s.falha ? <div class="cen" style="flex:1;align-content:center;gap:20px"><p class="T" style="font-size:44px">{s.falha}</p><Botao i="refazer" prin fn={() => this.carregar()}>Tentar</Botao></div> : <div class="barra" role="status" aria-label="Carregando as cartas" />}</div>;
+    if (s.page === 'boosters') { if (!Simulador) carregaSimulador().then(() => this.setState({}), () => this.erro('Os boosters não carregaram')); return <div class={`app ${this.m ? 'm' : ''}`} style={v}>{Simulador ? <Simulador a={this} /> : <div class="barra" role="status" aria-label="Carregando" />}{s.toast && <Aviso key={s.toast.k} a={this} x={s.toast} />}</div>; }
     const lado = <aside aria-label="Filtros" class="x0 f" style="width:var(--lado);align-items:stretch;position:relative"><div class="x1 lr rol"><Filtros a={this} /></div><Alca a={this} /></aside>, d = s.page === 'deck' && this.deck(), gal = s.page === 'galeria' ? this.galeria() : null;
     return <div class={`app ${this.m ? 'm' : ''}`} style={v}><Topo a={this} />
       {s.page === 'inicio' && <Inicio a={this} />}{s.page === 'keywords' && <Palavras a={this} />}{s.page === 'salvas' && <Salvas a={this} />}

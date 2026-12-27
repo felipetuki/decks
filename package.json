@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "cartas": "node --max-old-space-size=6144 scripts/cartas.mjs",
+    "cartas": "node --max-old-space-size=6144 scripts/cartas.mjs && node --max-old-space-size=4096 scripts/boosters.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test testes/basico.test.mjs"

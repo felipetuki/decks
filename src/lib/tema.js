@@ -12,6 +12,7 @@ export const IC = {
   chave: 'M8 9a5 5 0 1 0 .01 0zM11.700 10.500 20 2.500M16.500 6l3.500 3.500M8 14h.01',
   talvez: 'M9 3h6M10 3v6L4 20h16L14 9V3M7.500 14h9', comparar: 'M12 3v18M4 7h5M4 12h5M4 17h5M15 7h5M15 12h5M15 17h5', regras: 'M5 3h11l3 3v15H5zM9 9h6M9 13h6M9 17h3', carrinho: 'M3 4h3l2.500 11h9.500l2-8H7M9 19.500h.01M17 19.500h.01', certo: 'M5 12l5 5 9-10', voltar: 'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3', ajuste: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
   trocar: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4', fora: 'M10 5H4v15h15v-6M14 4h6v6M20 4 11 13', similar: 'M4 4h10v13H4zM17 8h3v12H9',
+  pacote: 'M6 3h12v18H6zM6 6.500h12M6 17.500h12M12 9l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
   fechar: 'M6 6l12 12M18 6 6 18', cima: 'M6 15l6-6 6 6', baixo: 'M6 9l6 6 6-6', caixa: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9', virar: 'M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4', alerta: 'M12 4 2.500 20h19zM12 10v4M12 17h.01', pincel: 'M4 20c4 0 5-2 5-4l3 3c0 1-3 3-8 1zM9 15 20 4l0 0M12 18 21 7l-3-3'
 };
 export const CORES = { W: 'Branco', U: 'Azul', B: 'Preto', R: 'Vermelho', G: 'Verde', C: 'Incolor' };
