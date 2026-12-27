@@ -25,10 +25,12 @@ export function ficha(c) {
   const f = c.card_faces, u = (c.image_uris || f?.[0]?.image_uris || {}).normal || ''; if (!u) return null;
   return [c.id, Number(u.split('?')[1]) || 0, c.name, RAR[c.rarity] ?? 0, c.set, c.collector_number, c.artist || f?.map((x) => x.artist).filter(Boolean).join(' e ') || '', trato(c), !c.image_uris && f?.[1]?.image_uris ? 1 : 0];
 }
+// cartas de dois lados ou divididas: a base usa "3a" onde o Scryfall usa "3"
+export const semLado = (k) => k.replace(/a$/, '');
 // junta os boosters de uma coleção em um arquivo só; folhas iguais entram uma vez
 export function compacta(lista, cartas, falta = new Set()) {
   const c = [], pos = new Map(), folhas = [], jaF = new Map(), b = {};
-  const carta = (k) => { if (!pos.has(k)) { const x = cartas.get(k); if (!x) { falta.add(k); pos.set(k, -1); } else { pos.set(k, c.length); c.push(x); } } return pos.get(k); };
+  const carta = (k) => { if (!pos.has(k)) { const x = cartas.get(k) || cartas.get(semLado(k)); if (!x) { falta.add(k); pos.set(k, -1); } else { pos.set(k, c.length); c.push(x); } } return pos.get(k); };
   for (const x of lista) {
     const nf = {}; for (const [n, f] of Object.entries(x.sheets)) {
       const l = f.cards.map((y) => [carta(y.set + ':' + y.number), y.weight, y.etched ? 2 : y.foil ? 1 : 0]).filter((y) => y[0] >= 0); if (!l.length) { nf[n] = -1; continue; }
@@ -50,7 +52,7 @@ async function* linhas(tipo) {
 
 async function principal() {
   await rm(SAIDA, { recursive: true, force: true }); await mkdir(SAIDA, { recursive: true });
-  const bruto = LOCAL ? JSON.parse(await readFile(`${LOCAL}/sealed.json`)) : await (await pegar(FONTE)).json(), lista = bruto.filter(vale), quer = new Set(lista.flatMap((x) => Object.values(x.sheets).flatMap((f) => f.cards.map((c) => c.set + ':' + c.number))));
+  const bruto = LOCAL ? JSON.parse(await readFile(`${LOCAL}/sealed.json`)) : await (await pegar(FONTE)).json(), lista = bruto.filter(vale), quer = new Set(lista.flatMap((x) => Object.values(x.sheets).flatMap((f) => f.cards.flatMap((c) => { const k = c.set + ':' + c.number; return [k, semLado(k)]; }))));
   const sets = new Map((LOCAL ? JSON.parse(await readFile(`${LOCAL}/sets.json`)) : await (await pegar('https://api.scryfall.com/sets')).json()).data.map((x) => [x.code, x]));
   console.log(lista.length, 'boosters,', quer.size, 'cartas diferentes');
   const cartas = new Map(), brilho = new Map();
