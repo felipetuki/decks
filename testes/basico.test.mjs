@@ -132,3 +132,11 @@ test('quem pode ser comandante', () => {
   const c1 = (x, n = 'A') => k('Legendary Creature', x, { nome: n, chaves: ['Partner'] }), par = (a, b) => M.fazPar(a, b, 'Commander');
   assert.ok(par(c1('Partner (You can have two commanders if both have partner.)'), c1('Partner'))); assert.ok(!par(c1('Partner'), c1('Partner with B'))); assert.ok(par(c1('Partner with B'), c1('Partner with A', 'B'))); assert.ok(par(c1('Partner—Survivors (x)'), c1('Partner—Survivors'))); assert.ok(!par(c1('Partner—Survivors'), c1('Partner'))); assert.ok(!par(k('Legendary Creature'), k('Legendary Creature')));
 });
+
+test('versão escolhida vale por deck e por coleção, e volta igual da planilha', () => {
+  const { vazio, achatar, montar, paraAbas, deAbas } = X;
+  const x = { i: 'ab1', v: 7, a: 'Fulano', s: 'cmr', n: 'Legends', u: '12', r: 2 }, d = { ...vazio(), saved: ['c1'], naLista: { compras: ['c2'] }, verLista: { geral: { c1: x, sumiu: x }, compras: { c2: x } }, decks: [{ id: 'k1', name: 'A', fmt: 'Commander', cmd: ['c0'], cards: [['c1', 1]], extras: [], talvez: [], chave: [], ver: { c0: x, c1: x, fora: x }, at: 1 }] };
+  const m = achatar(d); assert.deepEqual(Object.keys(m).filter((k) => k[0] === 'v').sort(), ['v/compras/c2', 'v/geral/c1', 'v/k1/c0', 'v/k1/c1']);
+  const v = montar(m); assert.deepEqual(v.decks[0].ver, { c0: x, c1: x }); assert.deepEqual(v.verLista, { geral: { c1: x }, compras: { c2: x } });
+  const w = deAbas(paraAbas(m)); for (const k in m) if (k[0] === 'v') assert.deepEqual(w[k], x, k);
+});

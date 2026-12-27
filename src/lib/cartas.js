@@ -70,6 +70,10 @@ export const estat = (c) => { if (c.pow !== undefined) return ['', `${c.pow}/${c
 export const impressao = (c) => { const p = lingua(c) === 'pt' && c.pt.img && c.pt.set ? c.pt : c, col = db.info?.colecoes?.[p.set]; return { set: p.set, num: p.num, rar: p.rar, artista: p.artista, nome: col?.[1] || c.setNome, icone: p.set ? `https://svgs.scryfall.io/sets/${col?.[0] || p.set}.svg` : '', lang: p === c ? '' : '/pt' }; };
 // a mesma carta com a imagem e os dados de outra impressão
 export const comVersao = (c, x) => { const o = { img: x.i, ver: x.v, set: x.s, num: x.u, rar: x.r < 0 ? 4 : x.r, artista: x.a }; return { ...c, ...o, usd: x.p || 0, eur: 0, setNome: x.n, pt: c.pt && { ...c.pt, ...o } }; };
+// a versão escolhida para um deck ou uma coleção: guardada em "ver", com a imagem, a coleção e o artista
+export const guardaVersao = (x) => ({ i: x.i, v: x.v, a: x.a, s: x.s, n: x.n, u: x.u, r: x.r });
+export const vestir = (c, x) => x ? comVersao(c, x) : c;
+export const arteDe = (d, c) => d.art?.[c.id] || d.ver?.[c.id] || { i: c.img, v: c.ver, a: c.artista };
 export const noScryfall = (c) => { const p = impressao(c); return `https://scryfall.com/card/${p.set}/${encodeURIComponent(p.num)}${p.lang}`; };
 // página da carta na Liga Magic. As de duas faces vão pela busca, com o nome da frente
 export const naLiga = (c) => { const n = c.nome.split(' // '); return `https://www.ligamagic.com.br/?view=cards/${n.length > 1 ? 'search' : 'card'}&card=${encodeURIComponent(n[0])}`; };

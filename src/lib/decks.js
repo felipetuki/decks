@@ -7,7 +7,7 @@ export const lideres = (d) => d.cmd.map(carta).filter(Boolean);
 export const itens = (d) => [...d.cmd.map((o) => [o, 1]), ...d.cards].map(([o, q]) => ({ c: carta(o), q })).filter((x) => x.c);
 export const total = (d) => d.cmd.length + d.cards.reduce((n, x) => n + x[1], 0);
 export const identidade = (d) => [...'WUBRG'].filter((k) => lideres(d).some((c) => c.ident.includes(k))).join('');
-export const novoDeck = (o = {}) => ({ id: novoId(), name: '', fmt: 'Commander', cmd: [], cards: [], extras: [], talvez: [], chave: [], note: '', art: null, at: Date.now(), ...o });
+export const novoDeck = (o = {}) => ({ id: novoId(), name: '', fmt: 'Commander', cmd: [], cards: [], extras: [], talvez: [], chave: [], ver: {}, note: '', art: null, at: Date.now(), ...o });
 export const copia = (d) => JSON.parse(JSON.stringify(d));
 
 export function avisos(d) {

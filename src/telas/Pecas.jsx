@@ -1,7 +1,7 @@
 // Peças que todas as telas usam.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { IC, tarja, RAR } from '../lib/tema.js';
-import { nome, linha, custo, pecas, simbolo, imagem, endereco, carta, lingua } from '../lib/cartas.js';
+import { nome, linha, custo, pecas, simbolo, imagem, endereco, carta, lingua, arteDe } from '../lib/cartas.js';
 
 export const Icone = ({ i, t = 16 }) => <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true" class="x0"><path d={IC[i] || i} /></svg>;
 export const Botao = ({ i, children, prin, fn, class: k = '', ...r }) => <button class={`bt ${prin ? 'prin' : ''} ${k}`} onClick={fn} {...r}>{i && <Icone i={i} />}{children}</button>;
@@ -26,10 +26,10 @@ export const ArteCarta = ({ c, w, h, style = '' }) => c && c.img ? <img class="x
 export function ArteDeck({ d, foco = '50% 25%' }) {
   const cp = d.art?.capa; if (cp) return <div style="height:100%" title={'Ilustração: ' + cp.a}><img class="arte" style={`object-position:${foco}`} src={endereco(cp.i, cp.v, 'art_crop')} alt={'Ilustração de ' + (carta(cp.c) ? nome(carta(cp.c)) : 'capa')} /></div>;
   const L = d.cmd.map(carta).filter((c) => c && c.img); if (!L.length) return <div class="arte" />;
-  const de = (c) => (d.art && d.art[c.id]) || { i: c.img, v: c.ver, a: c.artista };
+  const de = (c) => arteDe(d, c);
   return <div class="f" style="height:100%;gap:1px" title={'Ilustração: ' + L.map((c) => de(c).a).join(', ')}>{L.map((c) => <img key={c.id} class="arte" style={`flex:1;min-width:0;object-position:${foco}`} src={endereco(de(c).i, de(c).v, 'art_crop')} alt={'Ilustração de ' + nome(c)} />)}</div>;
 }
-export const artistas = (d) => d.art?.capa ? d.art.capa.a : d.cmd.map(carta).filter(Boolean).map((c) => ((d.art && d.art[c.id]) || { a: c.artista }).a).filter(Boolean).join(', ');
+export const artistas = (d) => d.art?.capa ? d.art.capa.a : d.cmd.map(carta).filter(Boolean).map((c) => arteDe(d, c).a).filter(Boolean).join(', ');
 export const Tarja = ({ c }) => <span aria-hidden="true" style={`position:absolute;left:0;top:0;width:32px;height:3px;background:${tarja(c)}`} />;
 
 export function Passo({ v, set, h = 40, l = h, que = 'no inventário', min = null }) {

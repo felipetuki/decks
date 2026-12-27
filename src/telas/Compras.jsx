@@ -6,7 +6,7 @@ import { copiarTexto, salvarArquivo } from '../lib/copiar.js';
 import { Botao, ArteCarta, Icone, Passo } from './Pecas.jsx';
 
 export const dinheiro = (v) => 'US$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const Item = ({ a, c, sub, valor, children }) => <div class="f lb" style="min-height:60px;align-items:stretch"><button class="f x1" style="gap:12px;text-align:left;align-items:stretch" aria-label={'Ver ' + nome(c)} onClick={() => a.ver(c)}><ArteCarta c={c} w={a.m ? 56 : 88} h="auto" /><span class="x1 fc" style="justify-content:center;gap:2px;padding:8px 0"><span class="el">{nome(c)}</span><span class="mut p12 el">{[valor, sub].filter(Boolean).join(', ')}</span></span></button>{children}</div>;
+const Item = ({ a, c, sub, valor, children }) => <div class="f lb" style="min-height:60px;align-items:stretch"><button class="f x1" style="gap:12px;text-align:left;align-items:stretch" aria-label={'Ver ' + nome(c)} onClick={() => a.ver(c)}><ArteCarta c={a.veste(c)} w={a.m ? 56 : 88} h="auto" /><span class="x1 fc" style="justify-content:center;gap:2px;padding:8px 0"><span class="el">{nome(c)}</span><span class="mut p12 el">{[valor, sub].filter(Boolean).join(', ')}</span></span></button>{children}</div>;
 // no computador: resumo e decks à esquerda, cartas à direita, cada lado com a sua rolagem
 export function Carrinho({ a, x, topo }) {
   const { m } = a, D = a.state.dados, p = m ? 16 : 24, [ab, setAb] = useState(null), Q = D.qtd[x.id] || {}, L = x.cards.map(carta).filter(Boolean).map((c) => ({ c, q: Q[c.id] || 1 })), n = L.reduce((s, y) => s + y.q, 0), usd = L.reduce((s, y) => s + y.q * (y.c.usd || 0), 0), sem = L.filter((y) => !y.c.usd).length, txt = L.map((y) => `${y.q} ${nome(y.c, 'en')}`).join('\n');

@@ -38,11 +38,11 @@ export function Atalhos({ a, j }) {
   if (comum) L.push(['carrinho', 'Comprar', faz(() => a.comprar('compras', [[c.id, 1]])), (D.naLista.compras || []).includes(c.id)]);
   L.push(['deck', d ? 'Outro deck' : 'Pôr em deck', vai('adicionar')]);
   if (comum && !c.basico) L.push(['similar', 'Similares', vai('similares')]);
-  if (!c.propria) L.push(['copiar', 'Copiar', faz(() => a.copiarImg(c))]);
+  if (!c.propria) L.push(['copiar', 'Copiar', faz(() => a.copiarImg(a.veste(c)))]);
   if (q) L.push(['lixo', 'Tirar', faz(() => a.tirar(d.id, c))]); else if (extra) L.push(['lixo', 'Tirar', faz(() => a.tiraExtra(d.id, c.id))]);
   const Conta = (i, t, passo) => <div class="f lb" style="height:52px"><span class="f x1" style="padding-left:16px;gap:12px"><Icone i={i} t={17} /><strong class="p13">{t}</strong></span><div class="x0 ll" style="width:176px">{passo}</div></div>;
   return <><button class="fundo" style="position:absolute;inset:0;z-index:6;cursor:default" aria-label="Fechar" tabIndex={-1} onClick={() => a.fechar()} /><div role="dialog" aria-modal="true" aria-label={'Atalhos de ' + nome(c)} class="rol pe" style="position:absolute;z-index:6;left:0;right:0;bottom:0;max-height:82%;background:var(--bg);border-top:1px solid var(--line2)"><Puxador a={a} />
-    <div class="f lb" style="gap:12px;padding:0 16px 10px"><ArteCarta c={c} w={64} h="46px" /><span class="T el x1" style="font-size:26px;line-height:1.15">{nome(c)}</span><Custo c={c} t={16} /></div>
+    <div class="f lb" style="gap:12px;padding:0 16px 10px"><ArteCarta c={a.veste(c)} w={64} h="46px" /><span class="T el x1" style="font-size:26px;line-height:1.15">{nome(c)}</span><Custo c={c} t={16} /></div>
     {d && !c.ficha && !lider && q > 0 && Conta('deck', 'No deck', <Passo v={q} min={0} h={52} l={52} que="no deck" set={(v) => a.mudaQtd(d.id, c, v || 0)} />)}
     {Conta('caixa', 'Inventário', <Passo v={D.own[c.id]} h={52} l={52} set={(v) => a.mudaTenho(c, v)} />)}
     <div class="g" style="grid-template-columns:repeat(4,minmax(0,1fr))">{L.map(([i, t, fn, on]) => <button key={t} class={`fc lr lb ${on ? 'sel' : ''}`} style="height:76px;align-items:center;justify-content:center;gap:9px;min-width:0" aria-pressed={on === undefined ? undefined : on} onClick={fn}><Icone i={i} t={20} /><span class="p12 el" style="max-width:100%;padding:0 3px">{t}</span></button>)}</div></div></>;

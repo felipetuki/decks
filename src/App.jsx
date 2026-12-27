@@ -1,6 +1,6 @@
 // O coração do site: guarda o estado, faz as mudanças e escolhe a tela.
 import { Component } from 'preact';
-import { carrega, db, idioma, nome, semAcento, maximo, tipos, subtipos, tipoPt, naoVale, CHAVEPT, FUNCOES, subPt, carregaArte, carregaFuncoes, pedacoRegras, cartasDaTag, cabe, podeLiderar, fazPar, ARTEPT } from './lib/cartas.js';
+import { carrega, db, idioma, nome, semAcento, maximo, tipos, subtipos, tipoPt, naoVale, CHAVEPT, FUNCOES, subPt, carregaArte, carregaFuncoes, pedacoRegras, cartasDaTag, cabe, podeLiderar, fazPar, ARTEPT, vestir, guardaVersao } from './lib/cartas.js';
 import { carta, itens, novoDeck, identidade, copia, comAnterior } from './lib/decks.js';
 import { consulta, ordena, nota, AVANCADA } from './lib/consulta.js';
 import { pecas, mao, partida, media } from './lib/simulacao.js';
@@ -52,6 +52,13 @@ export class App extends Component {
   vis() { const k = this.state.page === 'deck' ? 'deck' : 'galeria', p = this.state.pref.vis?.[k]; return this.memo('vis', [k, p], () => ({ ...VIS[k], ...p })); }
   setVis(o) { const k = this.state.page === 'deck' ? 'deck' : 'galeria'; this.setPref({ vis: { ...this.state.pref.vis, [k]: o ? { ...this.state.pref.vis?.[k], ...o } : undefined } }); this.setState({ lim: 60, abre: {} }); }
   // largura de cada carta na galeria, em pixels
+  // ---- versão da carta em cada deck ou coleção: vale onde a pessoa está agora
+  lugar() { const s = this.state; if (s.page === 'deck') { const d = this.deck(); return d && { id: d.id, deck: true, ver: d.ver || {}, tem: (id) => d.cmd.includes(id) || d.cards.some((x) => x[0] === id) || d.talvez.includes(id) || d.extras.includes(id) }; } if (s.page !== 'salvas') return null; const L = listasDe(s.dados), x = L.find((y) => y.id === s.colecao) || L[1]; return { id: x.id, ver: x.ver, tem: (id) => x.cards.includes(id) }; }
+  veste(c) { return vestir(c, this.lugar()?.ver[c.id]); }
+  usarVersao(c, x) {
+    const l = this.lugar(), an = l.ver[c.id], poe = (v) => this.mexe((d) => { const f = (o) => { const n = { ...o }; if (v) n[c.id] = v; else delete n[c.id]; return n; }; if (l.deck) d.decks = d.decks.map((y) => y.id === l.id ? { ...y, ver: f(y.ver) } : y); else d.verLista = { ...d.verLista, [l.id]: f(d.verLista?.[l.id]) }; });
+    poe(x ? guardaVersao(x) : null); this.dizer(l.deck ? 'Versão do deck trocada' : 'Versão da coleção trocada', () => { poe(an); this.dizer('Desfeito'); });
+  }
   largCarta() { const s = this.state; return (this.larg - (this.m || !['galeria', 'deck'].includes(s.page) ? 0 : this.lado)) / this.colunas(); }
   // calcula de novo só quando algo de que depende mudou
   memo(k, deps, fn) { const g = this.guarda[k]; if (g && g.deps.length === deps.length && g.deps.every((x, i) => x === deps[i])) return g.v; const v = fn(); this.guarda[k] = { deps, v }; return v; }
@@ -195,7 +202,7 @@ export class App extends Component {
 
   // ---- imagem e texto
   ver(c) { this.abrir('ver', { c: c.id }); }
-  tocar(c) { const t = Date.now(); if (this.ult && this.ult.c === c && t - this.ult.t < 330) { clearTimeout(this.esp); this.ult = null; this.copiarImg(c); return; } this.ult = { c, t }; clearTimeout(this.esp); this.esp = setTimeout(() => this.ver(c), 300); }
+  tocar(c) { const t = Date.now(); if (this.ult && this.ult.c === c && t - this.ult.t < 330) { clearTimeout(this.esp); this.ult = null; this.copiarImg(this.veste(c)); return; } this.ult = { c, t }; clearTimeout(this.esp); this.esp = setTimeout(() => this.ver(c), 300); }
   async copiarImg(c, lado) { if (!c.img) { this.erro('Sem imagem'); return; } this.dizer('Copiando', null, 'info'); await copiarCarta(c, lado) ? this.dizer('Imagem copiada') : this.erro('Cópia bloqueada. Segure a imagem.'); }
   async copiarTxt(c, f) { await copiarTexto(textoDaCarta(c, f)) ? this.dizer('Texto copiado') : this.erro('Cópia bloqueada. Selecione o texto.'); }
   compartilhar(v) { if (v === 'cartas') this.abrir('lista', { d: this.state.d }); else this.abrir('compartilhar', { que: v }); }

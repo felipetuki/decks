@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { nome, linha, db, semAcento, podeLiderar, fazPar, cabe, endereco } from '../lib/cartas.js';
+import { nome, linha, db, semAcento, podeLiderar, fazPar, cabe, endereco, arteDe } from '../lib/cartas.js';
 import { TAMANHO, carta, total, identidade, lerLista, plano, escreverLista, novoDeck } from '../lib/decks.js';
 import { nota } from '../lib/consulta.js';
 import { tarja, COLUNAS, TEXTO, tela } from '../lib/tema.js';
@@ -69,7 +69,7 @@ export function Arte({ a, j }) {
   const todas = useMemo(() => [...d.cmd, ...d.cards.map((x) => x[0]), ...d.extras].map(carta).filter((c) => c && c.img), [d.cards, d.cmd, d.extras]), vis = todas.filter((c) => !k || semAcento(c.nome).includes(k) || (c.pt && semAcento(c.pt.nome).includes(k)));
   useEffect(() => { sel.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, []);
   useEffect(() => { let vivo = true; setL(null); if (!qual) return; const t = setTimeout(() => fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent('oracleid:' + qual)}&unique=art&order=released`).then((r) => r.json()).then((r) => { if (vivo) setL((r.data || []).map((c) => { const u = c.image_uris || c.card_faces?.[0]?.image_uris; return u && { i: c.id, v: +u.normal.split('?')[1] || 0, a: c.artist || c.card_faces?.[0]?.artist || '', s: c.set_name }; }).filter(Boolean)); }).catch(() => vivo && setL([])), 150); return () => { vivo = false; clearTimeout(t); }; }, [qual]);
-  const lider = d.cmd.includes(qual), at = capa ? (capa.c === qual ? capa.i : '') : lider ? (d.art?.[qual] || { i: carta(qual)?.img }).i : '';
+  const lider = d.cmd.includes(qual), at = capa ? (capa.c === qual ? capa.i : '') : lider ? (carta(qual) ? arteDe(d, carta(qual)).i : '') : '';
   const poe = (x) => { const v = { i: x.i, v: x.v, a: x.a }, art = { ...d.art }; if (lider) { delete art.capa; art[qual] = v; } else art.capa = { c: qual, ...v }; a.mudaDeck(d.id, { art }); a.fechar(); a.dizer('Capa trocada'); };
   return <Janela a={a} m={m} z={8} titulo="Capa" larg={840} pe={d.art && <Botao i="voltar" class="x1" fn={() => { a.mudaDeck(d.id, { art: null }); a.fechar(); a.dizer('Capa do comandante'); }}>Voltar ao comandante</Botao>}>
     <label class="f lb x0" style="height:48px;padding:0 20px;gap:12px"><Icone i="lupa" /><input class="x1" style="height:100%" value={q} placeholder="Carta do deck" aria-label="Filtrar cartas do deck" autocomplete="off" spellcheck={false} onInput={(e) => setQ(e.target.value)} /></label>
