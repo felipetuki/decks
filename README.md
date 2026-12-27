@@ -68,6 +68,10 @@ Dados e imagens das cartas: [Scryfall](https://scryfall.com). Magic: The Gatheri
 
 Cada marca restringe mais: a carta precisa ter todas ao mesmo tempo. Em custo, raridade e coleção, em que a carta só tem um de cada, vale qualquer um dos marcados.
 
+## Combos
+
+A aba **Combos** do deck mostra os que já estão completos e as cartas que, sozinhas, completam outros. Os dados são do [Commander Spellbook](https://commanderspellbook.com/), baixados toda semana por `scripts/combos.mjs`; a comparação com o deck é feita no aparelho.
+
 ## Boosters (só por diversão)
 
 Em Opções → **Abrir boosters**. É uma área à parte: a coleção virtual fica em um banco separado do navegador e não entra nos decks, no backup nem no Drive. O conteúdo e os pesos de cada booster vêm de [magic-sealed-data](https://github.com/taw/magic-sealed-data) e as cartas, do Scryfall; `scripts/boosters.mjs` junta os dois toda semana.

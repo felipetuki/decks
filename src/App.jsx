@@ -33,7 +33,7 @@ const F0 = () => ({ diag: null, cor: [], custo: [], rar: [], inv: [], marca: [],
 const JAN = { ver: Detalhe, ampliada: Ampliada, novo: Novo, editar: Novo, importar: Importar, lista: Lista, compartilhar: Compartilhar, adicionar: Adicionar, arte: Arte, similares: Similares, regras: Regras, comparar: Comparar, sugestoes: Sugestoes, opcoes: Ajustes, filtros: Gaveta, exibir: Exibir, guardar: Guardar, atalhos: Atalhos, varias: Varias, pacote: () => null, virtual: () => null };
 // o simulador de boosters é uma área à parte: só carrega quando alguém entra nele
 let Simulador; const carregaSimulador = () => import('./telas/Boosters.jsx').then((x) => { Simulador = x.Boosters; });
-const VIEWS = ['cartas', 'graficos', 'simulacao', 'notas'];
+const VIEWS = ['cartas', 'graficos', 'combos', 'simulacao', 'notas'];
 const id0 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const sem = (l, v) => l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
 
